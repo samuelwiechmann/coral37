@@ -1,4 +1,4 @@
-# Playing Coral37 0.16.1
+# Playing Coral37 0.16.2
 
 Switch it on and play. The first start gives you the grand piano. After that, the keyboard starts as you left it.
 
@@ -707,9 +707,9 @@ To remove a pattern from the song, mark its place with K4 and press SCALE.
 
 **Note:** ARP works inside the row in the same way.
 
-<img src="images/row-0.16.0.png" alt="The row Chords with four bars: each chord is a flower in its colour, with its name beside it" width="240">
+<img src="images/row-0.16.2.png" alt="The row Chords with four bars: each chord is a flower in its colour, with its name beside it" width="240">
 
-Each chord is a flower in the colour of its chord pad, and its name stands beside it. Each note of the rows Bass and Layer is a flower in the colour of the note. A higher note stands higher. A long note has a green line on the ground, and a small bud shows its end.
+Each chord is a flower in the colour of its chord pad, and its name stands beside it. Each note of the rows Bass and Layer is a flower in the colour of the note. A higher note stands higher. A long chord or note has a line on the ground in its own colour, and a small bud shows its end.
 
 **Change single notes in a row**
 

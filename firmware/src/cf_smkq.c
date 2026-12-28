@@ -90,19 +90,20 @@ static void sq_bloom(int cx, int y, int gy, uint32_t kind, uint32_t n, sq_ink_t 
                         c == 'b' ? k.eye : lit ? FL_INK : k.ramp);
         }
 }
-/* a long note: a thin runner on the ground from x0 to x1, a pair of leaves every `leaf` px, a bud at its end */
+/* a long note: a thin runner on the ground from x0 to x1 in its colour, a pair of leaves every `leaf` px, a bud at its end */
 static void sq_vine(int x0, int x1, int gy, int leaf, sq_ink_t k, int ends)
 {
     int x;
-    fb_hline(x0, gy - 1, x1 - x0, SQF_G);
+    uint8_t c = sq_dim ? FL_BG3 : k.ramp;
+    fb_hline(x0, gy - 1, x1 - x0, c);
     for (x = x0 + leaf; x < x1 - 3; x += leaf) {
-        fb_pset(x, gy - 2, SQF_G);
-        fb_pset(x - 1, gy - 3, SQF_G);
-        fb_pset(x + 1, gy - 3, SQF_G);
+        fb_pset(x, gy - 2, c);
+        fb_pset(x - 1, gy - 3, c);
+        fb_pset(x + 1, gy - 3, c);
     }
     if (ends) {
-        fb_pset(x1 - 1, gy - 2, SQF_G);
-        fb_rect(x1 - 2, gy - 6, 3, 4, sq_dim ? FL_BG3 : k.ramp);
+        fb_pset(x1 - 1, gy - 2, c);
+        fb_rect(x1 - 2, gy - 6, 3, 4, c);
     }
 }
 static void sq_firefly(int x, int y) { fb_rect(x, y, 3, 3, FL_INK); }   /* (what plays) */

@@ -1,17 +1,17 @@
-# Coral37 0.16.1 installieren
+# Coral37 0.16.2 installieren
 
 Diese Anleitung ist für ein **M-VAVE SMK-37 Pro** mit der ursprünglichen Firmware. Wenn du schon m-bootloader oder eine andere offene Firmware nutzt, lies die Hinweise in Teil 1 und Teil 2.
 
 **Achtung:** Coral37 ist ein Hobbyprojekt. Du installierst es auf eigenes Risiko. Installiere es nicht auf einem SMK-37 Elite oder einem MKE-P37.
 
-**Hinweis:** Frühere Versionen von Coral37 wurden auf einem echten SMK-37 Pro gespielt. Als dieser Text geschrieben wurde, war Version 0.16.1 nur auf einem Computer getestet.
+**Hinweis:** Frühere Versionen von Coral37 wurden auf einem echten SMK-37 Pro gespielt. Als dieser Text geschrieben wurde, war Version 0.16.2 nur auf einem Computer getestet.
 
 Du brauchst:
 
 - einen Computer mit Windows, macOS oder Linux
 - ein USB-Datenkabel, das direkt am Computer angeschlossen ist und nicht über einen Hub
 - [M-Flasher](https://jvitkauskas.github.io/m-apps/flasher/), ein kostenloses Programm, das den Speicher des Keyboards liest und schreibt
-- die Datei `coral37-0.16.1.fwsc` von der [Projektseite](https://coral37.pages.dev/#get)
+- die Datei `coral37-0.16.2.fwsc` von der [Projektseite](https://coral37.pages.dev/#get)
 - Kopfhörer oder einen Lautsprecher, weil das Keyboard keinen eigenen Lautsprecher hat
 
 **Hinweis:** M-Flasher stammt aus einem anderen Projekt. Seine [eigene Anleitung](https://jvitkauskas.github.io/m-apps/flasher/guide/) hat Bilder zu jedem Schritt. Wenn die Wörter auf deinem Bildschirm anders sind als die Wörter hier, folge jener Anleitung.
@@ -68,7 +68,7 @@ Das ursprüngliche Startprogramm hat keinen Rettungsknopf. Wenn eine Firmware ni
 **Achtung:** Schalte das Keyboard während der Schritte 7, 8, 12 und 13 nicht aus. Ziehe das USB-Kabel nicht vor Schritt 9 ab.
 
 1. Klicke auf **FLASH FIRMWARE** (Firmware schreiben).
-2. Klicke auf **CHOOSE FILE** (Datei wählen) und wähle die Datei `coral37-0.16.1.fwsc` aus.
+2. Klicke auf **CHOOSE FILE** (Datei wählen) und wähle die Datei `coral37-0.16.2.fwsc` aus.
 3. Klicke auf **REVIEW & FLASH** (Prüfen und schreiben).
 4. Lies die Liste der Änderungen.
 5. Prüfe, ob die Liste weder den Bootloader noch die Kalibrierung enthält.

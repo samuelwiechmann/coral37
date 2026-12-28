@@ -1,4 +1,4 @@
-# So spielst du Coral37 0.16.1
+# So spielst du Coral37 0.16.2
 
 Schalte das Keyboard ein und spiele los. Beim ersten Start hörst du den Flügel. Danach startet das Keyboard so, wie du es verlassen hast.
 
@@ -707,9 +707,9 @@ Um ein Muster aus dem Song zu entfernen, markiere seinen Platz mit K4 und drück
 
 **Hinweis:** ARP funktioniert in der Zeile genauso.
 
-<img src="../images/row-0.16.0.png" alt="Die Zeile Chords mit vier Takten: Jeder Akkord ist eine Blume in seiner Farbe, mit seinem Namen daneben" width="240">
+<img src="../images/row-0.16.2.png" alt="Die Zeile Chords mit vier Takten: Jeder Akkord ist eine Blume in seiner Farbe, mit seinem Namen daneben" width="240">
 
-Jeder Akkord ist eine Blume in der Farbe seines Akkord-Pads, und sein Name steht daneben. Jeder Ton der Zeilen Bass und Layer ist eine Blume in der Farbe des Tons. Ein höherer Ton steht höher. Ein langer Ton hat eine grüne Linie am Boden, und eine kleine Knospe zeigt sein Ende.
+Jeder Akkord ist eine Blume in der Farbe seines Akkord-Pads, und sein Name steht daneben. Jeder Ton der Zeilen Bass und Layer ist eine Blume in der Farbe des Tons. Ein höherer Ton steht höher. Ein langer Akkord oder Ton hat am Boden eine Linie in seiner eigenen Farbe, und eine kleine Knospe zeigt sein Ende.
 
 **Einzelne Töne in einer Zeile ändern**
 
