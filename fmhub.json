@@ -1,0 +1,11 @@
+{
+  "what": "A chord instrument that you can play at once. One finger plays a chord, the pads show chords and drums in colours, and a round of eight steps makes everything fit. It shows its first steps on its own screen. With piano, Rhodes, brass, vibraphone, cat and dog.",
+  "author": "Samuel Wiechmann",
+  "kinds": ["chords", "synth", "groove"],
+  "play": "https://coral37.pages.dev/play/",
+  "install": "https://coral37.pages.dev/",
+  "guide": "https://coral37.pages.dev/guide/",
+  "image": "docs/card.png",
+  "color": "#F0B84C",
+  "sounds": "CC0: VCSL (Steinway), USC film sound effects, BigSoundBank; public domain: Wikimedia Commons"
+}

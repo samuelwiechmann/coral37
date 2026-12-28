@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coral37: chords by feel</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23f0b84c'/%3E%3Cpath d='M6 8h6v17H6zM13 8h6v17h-6zM20 8h6v17h-6z' fill='%232a2321'/%3E%3Cpath d='M13 17h6v8h-6z' fill='%23b4e34b'/%3E%3C/svg%3E">
+<style>
+/*STYLE*/
+</style>
+</head>
+<body>
+<header>
+  <nav role="tablist" aria-label="Views"><button role="tab" id="tab-play">Play</button><button role="tab" id="tab-learn">Learn</button><button role="tab" id="tab-controls">Controls</button></nav>
+  <div class="right">
+    <button class="sw" id="snd" role="switch" aria-checked="true"><i></i>Sound from this computer</button>
+    <input type="range" id="vol" min="0" max="1" step=".05" aria-label="Volume of the computer sound">
+    <button id="conn">Connect the keyboard</button>
+  </div>
+</header>
+<div id="note" role="status" hidden></div>
+<main>
+  <h1 class="sr">Coral37: chords by feel</h1>
+  <section id="play" aria-label="Play">
+    <div id="big" aria-live="polite" data-empty="Play something" data-hint="Press a chord pad, then press a key. Every chord has its own colour here."></div>
+    <div id="side"></div>
+    <div id="hist" aria-label="Your last eight chords"></div>
+  </section>
+  <section id="learn" aria-label="Learn" hidden>
+    <div id="index"></div>
+    <div id="sheet"><h2 class="sr"></h2><p class="ear"></p><p id="say" aria-live="polite"></p><div class="chips"></div><p id="after" aria-live="polite"></p>
+      <div class="row"><button class="go" id="next"></button><button class="go quiet" id="back">Back</button><button class="go quiet" id="extra"></button><div class="steps" role="img"></div></div><p id="turn" hidden>On the keyboard: the pad <b>bell</b> goes on, and the pad <b>rim</b> goes back.</p></div>
+    <div id="hear" data-empty="Listen" data-hint="Follow the marks below. The chord that sounds appears here."></div>
+  </section>
+  <section id="ctl" aria-label="Controls" hidden>
+    <div id="tell" aria-live="polite"><h2>Touch anything</h2><div><p>Touch a control on your keyboard, or click one here. It lights up, and you read what it does.</p><p>You cannot break anything. PATCH always brings the keyboard back to the start.</p></div></div>
+    <div id="panel"></div>
+  </section>
+</main>
+<section id="inst" aria-label="The instrument">
+  <div id="pads"></div>
+  <svg id="arcs" aria-hidden="true"></svg>
+  <div class="keys" id="keys" role="group" aria-label="37 keys. Use the letters A to L on the computer keyboard to play."></div>
+  <div id="foot"><span><b style="background:var(--root)"></b>root</span><span><b style="background:var(--sound)"></b>other notes</span><span><b style="background:var(--finger);border-radius:50%"></b>your finger</span><span id="bassn"></span>
+    <button class="sw" id="keep" role="switch" aria-checked="false"><i></i>Keep clicked keys down</button><span id="help"></span></div>
+</section>
+<script id="core">/*CORE*/</script>
+<script>/*SYNTH*/</script>
+<script>/*LESSONS*/</script>
+<script>/*APP*/</script>
+</body>
+</html>

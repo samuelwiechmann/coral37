@@ -1,0 +1,49 @@
+<section class="hero">
+<h1>One finger plays the whole chord.</h1>
+<p>Coral37 is free firmware for the M-VAVE SMK-37 Pro. Hold a pad, press a key, and you have music. It has 56 sounds, drums, effects on the faders and a sequencer, and no menu stands between you and the first note.</p>
+<p class="small">The browser version needs Chrome or Edge on a computer.</p>
+<p class="acts"><a class="go" href="play/">Play it in the browser</a><a class="go second" href="#get">Get the firmware</a></p>
+<a class="shot" href="play/"><img src="images/page-play.png" width="1280" height="720" alt="Coral37 in the browser. The line at the top gives one step, and the control for it is marked."></a>
+</section>
+
+<section class="what">
+<div><img src="images/chord-screen.png" width="240" height="240" alt="The screen with a large chord name on its colour"><h2>Chords with a feeling</h2><p>Eight pads choose the kind of chord. The screen shows its name, and its colour shows how it feels. This works for chords that you play by hand, too.</p></div>
+<div><img src="images/round-0.12.0.png" width="240" height="240" alt="The round: eight steps in a ring with coloured notes"><h2>A round where everything fits</h2><p>Press keys and drums while eight steps go round. No note is wrong, so everybody can play it, also small children.</p></div>
+<div><img src="images/seq-0.12.0.png" width="240" height="240" alt="The sequencer with one coloured row for each part"><h2>Your first song</h2><p>Record keys and drums together. Copy a pattern, and let the keyboard surprise you with a second part. Then put them in a row.</p></div>
+</section>
+
+<section class="get" id="get">
+<h2>Get the firmware</h2>
+<div class="cols">
+<div>
+<p>Version {{ver}}, only for the <strong>SMK-37 Pro</strong>.</p>
+<p class="acts"><a class="go" href="files/{{pkg}}" download>Download the firmware</a></p>
+<p class="small">{{pkg}}, {{kb}} KB. <a href="files/SHA256SUMS">Checksums</a>. <a href="files/{{src}}">Complete source code</a>.</p>
+<p><label class="file">If you want, check that the download is complete<input type="file" id="check" accept=".fwsc"></label></p>
+<p id="said" role="status"></p>
+</div>
+<ol class="path">
+<li><strong>Make a full backup.</strong> It is your way back to the original firmware.</li>
+<li><strong>Install m-bootloader.</strong> It gives your keyboard a rescue button.</li>
+<li><strong>Install Coral37</strong> with the free program M-Flasher.</li>
+<li><strong>Play.</strong></li>
+</ol>
+</div>
+<p class="acts"><a class="go second" href="install/">Read the installation guide</a></p>
+<div class="caution"><p><strong>Before you install it:</strong> Coral37 is a hobby project, and you use it at your own risk. Do not install it on an SMK-37 Elite or an MKE-P37, because nobody has tried it there. Do not start without the full backup.</p></div>
+</section>
+
+<section class="more">
+<h2>New to all of this?</h2>
+<p>You do not have to know notes or synthesizers. In the browser, <a href="play/">Learn</a> shows you the controls one by one and then leads you to your first song. A new keyboard shows its first steps on its own screen.</p>
+<p>The browser version is the real firmware. You can play it with your SMK-37 on the USB cable while the original firmware stays on the keyboard. Nothing is installed. <a href="browser/">How this works</a></p>
+<p>The page <a href="learn/">Chords by feel</a> has eight short lessons about chords. You can click them through without a keyboard.</p>
+</section>
+<script>
+const sum = "{{sum}}", said = document.querySelector("#said");
+document.querySelector("#check").onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", await f.arrayBuffer()))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  said.className = h === sum ? "good" : "bad"; said.textContent = h === sum ? "The file is complete and correct." : "This is not the file of version {{ver}}, or it is damaged. Download it again.";
+};
+</script>

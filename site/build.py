@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""Puts the web page together: python3 site/build.py OUT coral37-X.Y.Z.fwsc [SOURCE.zip]
+OUT/index.html (what it is, download), install/, guide/, browser/, midi/ (from docs/*.md), play/ (desk), learn/ (teach)."""
+import hashlib, html, re, shutil, sys
+from pathlib import Path
+R = Path(__file__).resolve().parent.parent
+OUT, PKG = Path(sys.argv[1]), Path(sys.argv[2]); SRC = Path(sys.argv[3]) if len(sys.argv) > 3 else None
+VER = re.search(r"coral37-([\d.]+)\.fwsc", PKG.name)[1]
+PAGES = {"INSTALL": ("install", "Install"), "PLAY": ("guide", "How to play"), "BROWSER": ("browser", "In the browser"), "MIDI": ("midi", "MIDI messages")}
+
+
+def inline(s):
+    keep = []
+    def hold(x): keep.append(x); return "\0%d\0" % (len(keep) - 1)
+    s = re.sub(r"`([^`]+)`", lambda m: hold("<code>%s</code>" % html.escape(m[1])), s)
+    s = re.sub(r"<img [^>]*>", lambda m: hold(m[0].replace('src="images/', 'loading="lazy" src="../images/')), s)
+    s = html.escape(s, quote=False)
+    s = re.sub(r"!\[([^\]]*)\]\(images/([^)]+)\)", r'<img loading="lazy" src="../images/\2" alt="\1">', s)
+    def link(m):
+        to = m[2]; f = re.fullmatch(r"([A-Z]+)\.md(#.*)?", to)
+        if f: to = "../%s/%s" % (PAGES[f[1]][0], f[2] or "")
+        return '<a href="%s">%s</a>' % (to, m[1])
+    s = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", link, s)
+    s = re.sub(r"(?<![\"=>])\bhttps://[^\s<)]+", lambda m: '<a href="%s">%s</a>' % (m[0], m[0]), s)
+    s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
+    return re.sub("\0(\\d+)\0", lambda m: keep[int(m[1])], s)
+
+
+def slug(s): return re.sub(r"[^a-z0-9]+", "-", re.sub(r"[`*]", "", s).lower()).strip("-")
+
+
+def render(md):
+    """The Markdown that the guides use: titles, lists, tables, pictures, blocks of code, notes."""
+    L, out, toc, i = md.split("\n"), [], [], 0
+    while i < len(L):
+        s = L[i]
+        if not s.strip(): i += 1; continue
+        if s.startswith("```"):
+            j = i + 1
+            while not L[j].startswith("```"): j += 1
+            out.append('<pre tabindex="0">%s</pre>' % html.escape("\n".join(L[i + 1:j]))); i = j + 1; continue
+        if m := re.match(r"(#+) (.*)", s):
+            n = len(m[1]); toc += [(slug(m[2]), m[2])] if n == 2 else []
+            out.append('<h%d id="%s">%s</h%d>' % (n, slug(m[2]), inline(m[2]), n)); i += 1; continue
+        if s.startswith("|"):
+            rows = []
+            while i < len(L) and L[i].startswith("|"): rows.append([c.strip() for c in L[i].strip().strip("|").split("|")]); i += 1
+            out.append('<div class="wide" tabindex="0"><table><thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>' % ("".join("<th>%s</th>" % inline(c) for c in rows[0]),
+                       "".join("<tr>%s</tr>" % "".join("<td>%s</td>" % inline(c) for c in r) for r in rows[2:]))); continue
+        if m := re.match(r"(\d+)\. |- ", s):
+            tag, pat, items, first = ("ol", r"\d+\. ", [], m[1]) if m[1] else ("ul", r"- ", [], "1")
+            while i < len(L) and re.match(pat, L[i]): items.append(re.sub("^" + pat, "", L[i])); i += 1
+            out.append("<%s%s>%s</%s>" % (tag, ' start="%s"' % first if tag == "ol" and first != "1" else "", "".join("<li>%s</li>" % inline(x) for x in items), tag)); continue
+        j = i
+        while j < len(L) and L[j].strip() and not re.match(r"[#|`]|- |\d+\. ", L[j]): j += 1
+        t = " ".join(L[i:j]); kind = "caution" if t.startswith("**Caution:**") else "note" if t.startswith("**Note:**") else ""
+        out.append("<p%s>%s</p>" % (' class="%s"' % kind if kind else "", inline(t))); i = j
+    return "\n".join(out), toc
+
+
+def page(name, title, body, up):
+    nav = [("play", "Play"), ("learn", "Chords"), ("guide", "How to play"), ("install", "Install")]
+    links = "".join('<a href="%s%s/"%s>%s</a>' % (up, d, ' aria-current="page"' if d == name else "", t) for d, t in nav)
+    t = (R / "site/page.html").read_text(encoding="utf-8")
+    return t.replace("{{title}}", title).replace("{{up}}", up).replace("{{nav}}", links).replace("{{body}}", body)
+
+
+def main():
+    if OUT.exists(): shutil.rmtree(OUT)
+    OUT.mkdir(parents=True); shutil.copy(R / "site/style.css", OUT); shutil.copytree(R / "docs/images", OUT / "images")
+    for a, b in (("play", "desk"), ("learn", "teach")): (OUT / a).mkdir(); shutil.copy(R / b / "index.html", OUT / a)
+    q = OUT / "play/index.html"; t = q.read_text(encoding="utf-8"); assert t.count("../teach/index.html") == 1; q.write_bytes(t.replace("../teach/index.html", "../learn/").encode())
+    data = PKG.read_bytes(); sums = [(hashlib.sha256(data).hexdigest(), PKG.name)]; (OUT / "files").mkdir(); (OUT / "files" / PKG.name).write_bytes(data)
+    if SRC: shutil.copy(SRC, OUT / "files"); sums.append((hashlib.sha256(SRC.read_bytes()).hexdigest(), SRC.name))
+    (OUT / "files/SHA256SUMS").write_text("".join("%s  %s\n" % x for x in sums)); shutil.copy(R / "LICENSE", OUT / "files/LICENSE.txt"); shutil.copy(R / "LICENSING.md", OUT / "files/LICENSING.txt")
+    shutil.copytree(R / "LICENSES", OUT / "files/LICENSES")
+    body = (R / "site/home.html").read_text(encoding="utf-8")
+    for a, b in (("{{ver}}", VER), ("{{pkg}}", PKG.name), ("{{sum}}", sums[0][0]), ("{{kb}}", str(round(len(data) / 1000))), ("{{src}}", SRC.name if SRC else "")): body = body.replace(a, b)
+    (OUT / "index.html").write_text(page("", "Coral37: firmware for the SMK-37 Pro", body, ""), encoding="utf-8")
+    for f, (d, t) in PAGES.items():
+        b, toc = render((R / "docs" / (f + ".md")).read_text(encoding="utf-8")); (OUT / d).mkdir()
+        side = '<nav class="toc" aria-label="On this page"><ul>%s</ul></nav>' % "".join('<li><a href="#%s">%s</a></li>' % (s, html.escape(x.replace("`", "").replace("**", ""))) for s, x in toc)
+        (OUT / d / "index.html").write_text(page(d, t + " · Coral37", '<div class="doc">%s<article>%s</article></div>' % (side, b), "../"), encoding="utf-8")
+    (OUT / ".nojekyll").write_text("")
+    for f in OUT.rglob("*.html"):                    # every link inside the page has a target
+        for u in re.findall(r'(?:href|src)="([^"#:]+)(?:#[^"]*)?"', f.read_text(encoding="utf-8")) if f.parent.name not in ("play", "learn") else []:
+            p = f.parent / u; assert p.is_file() or (p / "index.html").is_file(), (f, u)
+    print(OUT, sum(1 for _ in OUT.rglob("*")), "files")
+
+
+main()

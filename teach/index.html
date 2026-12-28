@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coral37: chords by feel</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23f0b84c'/%3E%3Cpath d='M6 8h6v17H6zM13 8h6v17h-6zM20 8h6v17h-6z' fill='%232a2321'/%3E%3Cpath d='M13 17h6v8h-6z' fill='%23b4e34b'/%3E%3C/svg%3E">
+<style>
+
+:root{--field:#d8cdbd;--ink:#251d18;--soft:rgba(37,29,24,.78);--line:rgba(37,29,24,.26);--body:#2a2321;--body2:#3a312e;--bone:#efe5d6;--dim:#c9bcab;
+ --key:#b3a697;--sound:#fffaf0;--root:#b4e34b;--finger:#e8552f;--disp:"Bahnschrift","DIN Alternate","Avenir Next Condensed","Segoe UI",sans-serif;--read:"Sitka Text","Sitka","Iowan Old Style",Georgia,serif}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--field);color:var(--ink);font:17px/1.5 var(--read);display:flex;flex-direction:column;min-height:100vh;transition:background-color .35s ease-out;overflow-x:hidden;user-select:none}
+body.lite{--ink:#fdf6ea;--soft:rgba(253,246,234,.86);--line:rgba(253,246,234,.34)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:4px}
+#inst :focus-visible,#panel :focus-visible{outline-color:var(--bone)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+header{display:flex;align-items:center;gap:28px;padding:12px 32px 0;font-family:var(--disp);font-size:18px;flex:none;min-height:52px}
+nav{display:flex;gap:6px}nav button{padding:7px 14px 6px;font-size:21px;border-bottom:3px solid transparent;color:var(--soft)}
+nav button[aria-selected=true]{color:var(--ink);border-color:currentColor;font-weight:600}
+.right{margin-left:auto;display:flex;align-items:center;gap:22px}
+.sw{display:flex;align-items:center;gap:10px;padding:6px 0}.sw i{width:42px;height:24px;border-radius:12px;border:2px solid currentColor;position:relative;flex:none}
+.sw i:after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:currentColor;transition:transform .15s}
+.sw[aria-checked=true] i{background:var(--ink)}.sw[aria-checked=true] i:after{transform:translateX(18px);background:var(--field)}
+#vol{width:88px;accent-color:var(--ink)}
+#conn{border:2px solid currentColor;border-radius:6px;padding:6px 14px 5px}#conn.on{border-color:transparent;padding-inline:0;cursor:default}
+#note{margin:8px 32px 0;padding:9px 16px;background:#fff7e6;color:#251d18;border-radius:6px;display:flex;gap:18px;align-items:center;font-size:16px;line-height:1.35}
+#note button{font-family:var(--disp);text-decoration:underline;text-underline-offset:3px;white-space:nowrap;padding:4px}#note .x{margin-left:auto}
+main{flex:1;min-height:0;display:flex;flex-direction:column}[hidden]{display:none!important}
+.nm{font-family:var(--disp);font-weight:600;letter-spacing:-.02em;line-height:.92;white-space:nowrap}
+.nm .q{font-size:.52em;font-weight:400;letter-spacing:0;margin-left:.05em;vertical-align:.52em}.nm .ov{font-size:.52em;font-weight:400;letter-spacing:0}
+.nm .ac{font-family:"Segoe UI Symbol","Noto Music",var(--disp);font-size:.68em;font-weight:400;vertical-align:.32em;margin-left:.02em}.nm .q .ac,.nm .ov .ac{font-size:.95em;vertical-align:0}
+/* play */
+#play{padding:6px 32px 0;flex:1;min-height:250px;container-type:size;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:1fr auto;column-gap:40px}
+#big{align-self:center;min-width:0}#big .nm{font-size:clamp(84px,52cqh,280px);margin-left:-.035em;display:block}#big.long .nm{font-size:clamp(60px,26cqh,130px)}#big.rest .nm{font-size:clamp(40px,16cqh,72px);white-space:normal;line-height:1}
+#big.done .nm{opacity:.62}#words{font-size:23px;line-height:1.35;margin:10px 0 0;max-width:32em}
+#side{align-self:center;font-size:21px;line-height:1.5}#side p{margin:0 0 8px}#side .nn{font-family:var(--disp);font-size:27px;letter-spacing:.02em;display:flex;gap:18px;flex-wrap:wrap;margin-bottom:10px}
+#side .nn b{font-weight:400;border-bottom:4px solid transparent;padding-bottom:1px}#side .nn b.r{border-color:var(--root)}#side .aka{color:var(--soft);font-size:16px}
+#hist{grid-column:1/-1;display:flex;gap:6px;height:56px;margin-bottom:12px}
+#hist button,#hist>span{flex:1;min-width:0;border-radius:5px;font-family:var(--disp);font-size:23px;display:flex;align-items:center;justify-content:center;transition:transform .12s;overflow:hidden}
+#hist button{background:var(--c);color:var(--t);box-shadow:0 0 0 2px var(--line)}#hist button:hover{transform:translateY(-3px)}#hist .nm{font-weight:400;letter-spacing:0}
+#hist>span{border:2px dashed var(--line)}#hist p{margin:0;align-self:center;font-size:16px;color:var(--soft);padding-right:14px}
+/* learn */
+#learn{padding:6px 32px 10px;flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,36%);column-gap:36px;grid-template-rows:auto 1fr}
+#index{grid-column:1/-1;display:flex;gap:4px;margin:4px 0 8px}
+#index button{flex:1;text-align:left;font:17px/1.15 var(--disp);padding:8px 10px 7px;border-top:4px solid var(--line);color:var(--soft);min-width:0}
+#index button.seen{border-color:var(--soft)}#index button[aria-current=true]{color:var(--ink);border-color:var(--ink);font-weight:600}
+#sheet{background:#fbf3e4;color:#251d18;--soft:rgba(37,29,24,.76);border-radius:8px;padding:16px 26px 14px;display:flex;flex-direction:column;min-height:0}
+#sheet .ear{margin:0 0 8px;color:var(--soft);font-size:17px;line-height:1.4}
+#say{font-size:22px;line-height:1.38;margin:0;max-width:34em}#after{font-size:18.5px;line-height:1.36;margin:7px 0 0;max-width:38em}#after b{font-family:var(--disp);font-weight:600}
+.row{display:flex;align-items:center;gap:14px;margin-top:auto;padding-top:8px;font-family:var(--disp);font-size:18px}
+.go{background:#251d18;color:#fbf3e4;border-radius:6px;padding:9px 20px 8px;font-size:19px}.go.quiet{background:none;color:#251d18;box-shadow:inset 0 0 0 2px rgba(37,29,24,.4)}.go:focus-visible{outline-color:#251d18}
+.steps{display:flex;gap:7px;margin-left:auto}.steps i{width:12px;height:12px;border-radius:50%;border:2px solid #251d18}.steps i.d{background:#251d18}.steps i.c{box-shadow:0 0 0 3px #fbf3e4,0 0 0 5px #251d18}
+.chips{display:flex;gap:8px;margin-top:8px;font-family:var(--disp);font-size:20px}.chips>span,.chips>button{min-width:64px;text-align:center;padding:5px 12px 4px;border-radius:5px;box-shadow:inset 0 0 0 2px rgba(37,29,24,.3)}.chips .d{background:var(--c,#251d18);color:var(--t,#fbf3e4)}.chips .n{box-shadow:inset 0 0 0 3px #251d18}.chips .nm{font-weight:400;letter-spacing:0}
+#hear{align-self:center;min-width:0}#hear .nm{font-size:clamp(76px,17vh,150px)}#hear.long .nm{font-size:clamp(52px,10vh,88px)}#hear.rest .nm{font-size:clamp(44px,8vh,64px)}#hear.done .nm{opacity:.62}#hear p{font-size:19px;line-height:1.4;margin:10px 0 0}
+/* instrument */
+#inst{background:var(--body);color:var(--bone);padding:12px 32px 10px;flex:none;font-family:var(--disp)}
+#pads{display:grid;grid-template-columns:repeat(4,1fr) 22px repeat(4,1fr);gap:7px}
+.pad{height:40px;border-radius:6px;background:#4a3f3a;font-size:19px;color:var(--bone);position:relative;touch-action:none;box-shadow:inset 0 -3px 0 rgba(0,0,0,.28)}
+.pad small{font-size:14px;color:var(--dim);margin-left:8px}.pad.drum{background:#37302f}.pad.on{background:var(--c,#efe5d6);color:var(--t,#251d18);box-shadow:none;transform:translateY(1px)}.pad.on small{color:inherit}
+.pad.want{outline:3px dashed var(--root);outline-offset:2px}
+#arcs{display:block;width:100%;height:32px;overflow:visible}#arcs path{fill:none;stroke:var(--bone);stroke-width:2.5}#arcs circle{fill:var(--bone)}#arcs .h{fill:var(--bone);stroke:none}
+.keys{position:relative;height:clamp(118px,19vh,190px);touch-action:none}
+.k{position:absolute;top:0;border-radius:0 0 5px 5px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:17px;color:#251d18;transition:background-color .09s}
+.k.w{height:100%;width:calc(100%/22 - 3px);background:var(--key);padding-bottom:7px}.k.b{height:60%;width:2.75%;background:#191413;z-index:2;color:var(--bone);font-size:15px;padding-bottom:5px}
+.k.s{background:var(--sound);font-weight:600}.k.b.s{color:#251d18;box-shadow:0 0 0 2px #191413}.k.r{background:var(--root);color:#1c2408}.k.p{box-shadow:inset 0 0 0 4px var(--finger)}
+.k.p:before{content:"";width:16px;height:16px;border-radius:50%;background:var(--finger);margin-bottom:5px}.k.b.p:before{width:13px;height:13px}
+.k.want:after{content:"";position:absolute;inset:3px;border:3px dashed #251d18;border-radius:4px;pointer-events:none}.k.b.want:after,.k.b.want.s:after{border-color:var(--root)}.k.b.r.want:after{border-color:#251d18}
+.k em{font:14px var(--disp);opacity:.62;order:-1;margin-bottom:auto;padding-top:62%}.k.b em{padding-top:6px;opacity:.75}.k.w em{position:absolute;bottom:30px;padding:0;margin:0}.k.p em{display:none}
+#foot{display:flex;gap:22px;white-space:nowrap;margin-top:8px;font-size:15.5px;color:var(--dim);align-items:center;min-height:22px}#foot b{display:inline-block;width:13px;height:13px;border-radius:3px;margin-right:7px;vertical-align:-1px}#foot #help{margin-left:auto;text-align:right}
+#bassn{color:var(--bone);min-width:62px}
+/* controls */
+#ctl{padding:4px 32px 18px;flex:1;display:flex;flex-direction:column;gap:12px}
+#tell{min-height:126px;display:grid;grid-template-columns:330px 1fr;gap:32px;align-items:start;padding-top:22px}#tell h2{font:600 46px/1 var(--disp);margin:0;letter-spacing:-.01em}#tell p{margin:0;font-size:22px;line-height:1.38;max-width:38em}#tell p+p{font-size:18px;color:var(--soft);margin-top:6px}
+#panel{background:var(--body);border-radius:12px;color:var(--bone);font-family:var(--disp);flex:1;position:relative;min-height:470px;max-height:640px}
+#panel>*{position:absolute}.c{color:var(--bone);background:#463b37;border-radius:5px;font-size:14px;letter-spacing:-.02em;line-height:1.05;display:flex;align-items:center;justify-content:center;text-align:center;box-shadow:inset 0 -3px 0 rgba(0,0,0,.28);padding:2px;touch-action:none}
+.c:hover{background:#5a4c47}.c.lit{background:var(--root)!important;color:#1c2408}.c.sel{box-shadow:0 0 0 3px var(--bone)}
+.knob{border-radius:50%;background:#51453f}.knob:before{content:"";position:absolute;width:4px;height:30%;top:8%;left:calc(50% - 2px);background:var(--bone);border-radius:2px;transform-origin:50% 140%;transform:rotate(var(--a,0deg))}.knob.lit:before{background:#1c2408}
+.lab{font-size:15px;color:var(--dim);text-align:center;pointer-events:none}.fad,.whl{background:#1b1615;padding:0}.fad:after,.whl:after{content:"";position:absolute;left:8%;right:8%;height:16px;border-radius:3px;background:var(--bone);bottom:calc(var(--v,0)*(100% - 16px))}#panel .fad.dunno:after{background:none;border:2px dashed var(--dim);bottom:calc(50% - 8px)}.fad.lit:after,.whl.lit:after{background:#1c2408}
+.scr{background:#0e0b0a;border-radius:4px;padding:8px;display:flex;align-items:center;justify-content:center;border:3px solid #463b37}.scr .nm{font-size:44px}.scr.sel{border-color:var(--bone);box-shadow:none}
+#panel .keys{height:auto}#panel .k{font-size:13px}#panel .keys.sel{box-shadow:0 0 0 3px var(--bone)}
+@media (max-width:1000px){header{flex-wrap:wrap;gap:10px 18px;padding-inline:18px}#vol{display:none}#play,#learn,#ctl,#inst{padding-inline:18px}#side{font-size:16px}#index button{font-size:0;padding:4px}#index button:before{content:attr(data-n);font-size:17px}#tell{grid-template-columns:1fr;gap:8px}#panel{overflow-x:auto}}
+@media (max-width:700px){#play{grid-template-columns:1fr}#learn{grid-template-columns:1fr}.pad{font-size:14px;padding:0}.pad small{display:none}.k{font-size:10px}#foot span{display:none}}
+/* low windows, such as a browser on a small laptop */
+@media (max-height:780px){header{padding-top:4px;min-height:44px}nav button{padding-block:4px}#note{margin-top:5px;padding-block:4px}#index{margin:0 0 6px}#index button{padding-block:4px;font-size:16px}
+ #sheet{padding:10px 22px 9px}#sheet .ear{margin-bottom:4px;line-height:1.3}#say{line-height:1.3}#after{margin-top:4px;font-size:18px;line-height:1.3}.chips{margin-top:5px;font-size:18px}.chips>span,.chips>button{padding-block:3px 2px}.row{padding-top:5px}.go{padding-block:6px 5px}
+ #tell{min-height:92px;padding-top:8px}#ctl{gap:8px;padding-bottom:10px}#panel{min-height:410px}
+ #inst{padding-block:8px 6px}#hist{height:46px;margin-bottom:8px}#foot{margin-top:5px}}
+@media (max-height:690px){.pad{height:32px;font-size:17px}#learn{padding-bottom:6px}#words{font-size:20px;margin-top:6px}#side{font-size:18px;line-height:1.35}#side .nn{font-size:23px;margin-bottom:5px}#play{min-height:210px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+#turn{margin:10px 0 0;font-size:16px;line-height:1.35;color:var(--soft)}#turn b{color:#251d18}
+
+</style>
+</head>
+<body>
+<header>
+  <nav role="tablist" aria-label="Views"><button role="tab" id="tab-play">Play</button><button role="tab" id="tab-learn">Learn</button><button role="tab" id="tab-controls">Controls</button></nav>
+  <div class="right">
+    <button class="sw" id="snd" role="switch" aria-checked="true"><i></i>Sound from this computer</button>
+    <input type="range" id="vol" min="0" max="1" step=".05" aria-label="Volume of the computer sound">
+    <button id="conn">Connect the keyboard</button>
+  </div>
+</header>
+<div id="note" role="status" hidden></div>
+<main>
+  <h1 class="sr">Coral37: chords by feel</h1>
+  <section id="play" aria-label="Play">
+    <div id="big" aria-live="polite" data-empty="Play something" data-hint="Press a chord pad, then press a key. Every chord has its own colour here."></div>
+    <div id="side"></div>
+    <div id="hist" aria-label="Your last eight chords"></div>
+  </section>
+  <section id="learn" aria-label="Learn" hidden>
+    <div id="index"></div>
+    <div id="sheet"><h2 class="sr"></h2><p class="ear"></p><p id="say" aria-live="polite"></p><div class="chips"></div><p id="after" aria-live="polite"></p>
+      <div class="row"><button class="go" id="next"></button><button class="go quiet" id="back">Back</button><button class="go quiet" id="extra"></button><div class="steps" role="img"></div></div><p id="turn" hidden>On the keyboard: the pad <b>bell</b> goes on, and the pad <b>rim</b> goes back.</p></div>
+    <div id="hear" data-empty="Listen" data-hint="Follow the marks below. The chord that sounds appears here."></div>
+  </section>
+  <section id="ctl" aria-label="Controls" hidden>
+    <div id="tell" aria-live="polite"><h2>Touch anything</h2><div><p>Touch a control on your keyboard, or click one here. It lights up, and you read what it does.</p><p>You cannot break anything. PATCH always brings the keyboard back to the start.</p></div></div>
+    <div id="panel"></div>
+  </section>
+</main>
+<section id="inst" aria-label="The instrument">
+  <div id="pads"></div>
+  <svg id="arcs" aria-hidden="true"></svg>
+  <div class="keys" id="keys" role="group" aria-label="37 keys. Use the letters A to L on the computer keyboard to play."></div>
+  <div id="foot"><span><b style="background:var(--root)"></b>root</span><span><b style="background:var(--sound)"></b>other notes</span><span><b style="background:var(--finger);border-radius:50%"></b>your finger</span><span id="bassn"></span>
+    <button class="sw" id="keep" role="switch" aria-checked="false"><i></i>Keep clicked keys down</button><span id="help"></span></div>
+</section>
+<script id="core">
+/* Coral37 teaching page: music and message logic. No browser functions here, so the tests can run it alone. */
+"use strict";
+const mod12 = n => ((n % 12) + 12) % 12;
+const FLAT = "\u266d", SHARP = "\u266f";
+const LETTERS = ["C", "D", "E", "F", "G", "A", "B"], LETTER_PC = [0, 2, 4, 5, 7, 9, 11];
+const SHARP_NAMES = ["C", "C\u266f", "D", "D\u266f", "E", "F", "F\u266f", "G", "G\u266f", "A", "A\u266f", "B"];
+const FLAT_NAMES = ["C", "D\u266d", "D", "E\u266d", "E", "F", "G\u266d", "G", "A\u266d", "A", "B\u266d", "B"];
+/* How many letters above the root an interval is written. A sixth above C is an A, a flat third is an E flat. */
+const STEP = { 0: 0, 1: 1, 2: 1, 3: 2, 4: 2, 5: 3, 6: 4, 7: 4, 8: 5, 9: 5, 10: 6, 11: 6 };
+
+/* name: what follows the root. iv: half steps above the root. cost: which name wins when two are possible. */
+const QUALITIES = [
+  { id: "maj", name: "", iv: [0, 4, 7], cost: 0, field: "maj", full: "major", words: "Bright and settled. It can rest here." },
+  { id: "min", name: "m", iv: [0, 3, 7], cost: 0, field: "min", full: "minor", words: "Darker and more inward. It can rest too." },
+  { id: "dim", name: "dim", iv: [0, 3, 6], cost: .5, field: "dim", full: "diminished", words: "Tight and uneasy. It wants to move on." },
+  { id: "aug", name: "aug", iv: [0, 4, 8], cost: 1, field: "dim", full: "augmented", words: "Floating and strange, with no clear way home.", step: { 8: 4 } },
+  { id: "sus4", name: "sus4", iv: [0, 5, 7], cost: 1, field: "sus", full: "suspended", words: "Open, like a question. One note waits to fall." },
+  { id: "sus2", name: "sus2", iv: [0, 2, 7], cost: 1.2, field: "sus", full: "suspended, with a second", words: "Wide and clear. Neither bright nor dark." },
+  { id: "6", name: "6", iv: [0, 4, 7, 9], cost: 1.5, field: "six", full: "major with a sixth", words: "Friendly and at ease, a little like old films." },
+  { id: "m6", name: "m6", iv: [0, 3, 7, 9], cost: 1.5, field: "deep", full: "minor with a sixth", words: "Dark, with a mysterious edge." },
+  { id: "7", name: "7", iv: [0, 4, 7, 10], cost: 1, field: "dom", full: "seventh", words: "Restless. It pulls to another chord." },
+  { id: "maj7", name: "maj7", iv: [0, 4, 7, 11], cost: 1, field: "soft", full: "major seventh", words: "Soft and dreamy. Bright, but not simple." },
+  { id: "m7", name: "m7", iv: [0, 3, 7, 10], cost: 1, field: "min7", full: "minor seventh", words: "Dark, but relaxed and warm." },
+  { id: "mmaj7", name: "m(maj7)", iv: [0, 3, 7, 11], cost: 1.4, field: "deep", full: "minor with a major seventh", words: "Dark and sharp, like a detective story." },
+  { id: "m7b5", name: "m7\u266d5", iv: [0, 3, 6, 10], cost: 1.2, field: "dim", full: "half diminished", words: "Uneasy, but softer. It leans forward." },
+  { id: "dim7", name: "dim7", iv: [0, 3, 6, 9], cost: 1, field: "dim", full: "diminished seventh", words: "Very tense, like the moment before something happens.", step: { 9: 6 } },
+  { id: "dimmaj7", name: "dim(maj7)", iv: [0, 3, 6, 11], cost: 3, field: "dim", full: "diminished with a major seventh", words: "Sharp and unsettled. Use it like a spice." },
+  { id: "7sus4", name: "7sus4", iv: [0, 5, 7, 10], cost: 1.5, field: "sus", full: "suspended seventh", words: "Wide and waiting. It is in no hurry." },
+  { id: "add9", name: "add9", iv: [0, 2, 4, 7], cost: 1, field: "nine", full: "major with a ninth", words: "Bright, with more air around it." },
+  { id: "madd9", name: "madd9", iv: [0, 2, 3, 7], cost: 1.2, field: "min7", full: "minor with a ninth", words: "Dark and tender, with a small ache." },
+  { id: "dimadd9", name: "dim(add9)", iv: [0, 2, 3, 6], cost: 3, field: "dim", full: "diminished with a ninth", words: "Tense and crowded. It wants to move on." },
+  { id: "sus4add9", name: "sus4(add9)", iv: [0, 2, 5, 7], cost: 3.2, field: "sus", full: "suspended with a ninth", words: "Open and wide. It waits." },
+  { id: "6sus4", name: "6sus4", iv: [0, 5, 7, 9], cost: 4.5, field: "sus", full: "suspended with a sixth", words: "Open and gentle. It waits." },
+  { id: "69", name: "6/9", iv: [0, 2, 4, 7, 9], cost: 2, field: "six", full: "major with a sixth and a ninth", words: "Rich and content. A good last chord." },
+  { id: "9", name: "9", iv: [0, 2, 4, 7, 10], cost: 1, field: "dom", full: "ninth", words: "Warm and restless. It still pulls." },
+  { id: "maj9", name: "maj9", iv: [0, 2, 4, 7, 11], cost: 1, field: "soft", full: "major ninth", words: "Soft, wide and calm." },
+  { id: "m9", name: "m9", iv: [0, 2, 3, 7, 10], cost: 1, field: "min7", full: "minor ninth", words: "Dark, wide and smooth." },
+  { id: "7b9", name: "7\u266d9", iv: [0, 1, 4, 7, 10], cost: 2, field: "dom", full: "seventh with a flat ninth", words: "Very restless. It pulls hard." },
+  { id: "aug7", name: "7\u266f5", iv: [0, 4, 8, 10], cost: 2, field: "dom", full: "seventh with a raised fifth", words: "Restless and strange. It pulls hard.", step: { 8: 4 } },
+  { id: "9sus4", name: "9sus4", iv: [0, 2, 5, 7, 10], cost: 2.2, field: "sus", full: "suspended ninth", words: "Wide and floating. It is in no hurry." },
+];
+const Q = Object.fromEntries(QUALITIES.map(q => [q.id, q]));
+/* Without the fifth these chords keep their name. */
+const NO_FIFTH = ["7", "maj7", "m7", "9", "maj9", "m9"];
+const INTERVAL_WORDS = ["", "a half step", "a whole step", "a small third", "a large third", "a fourth", "half an octave", "a fifth",
+  "a small sixth", "a large sixth", "a small seventh", "a large seventh"];
+
+/* ---- how notes are written ---- */
+function spell(rootName, iv, q) {
+  const letter = LETTERS.indexOf(rootName[0]);
+  const acc = rootName.length > 1 ? (rootName[1] === SHARP ? 1 : -1) : 0;
+  const rootPc = LETTER_PC[letter] + acc;
+  const step = q && q.step && iv in q.step ? q.step[iv] : STEP[iv];
+  const l = (letter + step) % 7;
+  let d = mod12(rootPc + iv) - LETTER_PC[l];
+  if (d > 6) d -= 12; if (d < -6) d += 12;
+  return { letter: LETTERS[l], d };
+}
+function spellCost(rootName, q) {
+  let c = 0;
+  for (const iv of q.iv) {
+    const s = spell(rootName, iv, q), n = s.letter + s.d;
+    if (Math.abs(s.d) > 1) c += 4;
+    else if (["E1", "B1", "C-1", "F-1"].includes(n)) c += 3;
+    else if (s.d) c += 1;
+  }
+  return c;
+}
+function rootName(pc, q) {
+  const s = SHARP_NAMES[pc], f = FLAT_NAMES[pc];
+  if (s === f || !q) return s;
+  const cs = spellCost(s, q), cf = spellCost(f, q);
+  if (cs !== cf) return cs < cf ? s : f;
+  return pc === 6 || pc === 1 ? s : f;
+}
+/* Double signs, E sharp and similar names are correct on paper but hard to read. The plain name of the key is used for them. */
+function noteInChord(pc, root, q) {
+  const name = rootName(root, q), s = spell(name, mod12(pc - root), q);
+  if (Math.abs(s.d) > 1 || ["E1", "B1", "C-1", "F-1"].includes(s.letter + s.d)) return SHARP_NAMES[pc];
+  return s.letter + (s.d > 0 ? SHARP : s.d < 0 ? FLAT : "");
+}
+const plainNote = pc => SHARP_NAMES[mod12(pc)];
+
+/* ---- which chord is it ---- */
+function identify(pcs, bassPc, rootHint) {
+  const set = new Set([...pcs].map(mod12));
+  if (set.size < 3) return null;
+  let best = null;
+  const same = (iv, root) => iv.length === set.size && iv.every(i => set.has(mod12(root + i)));
+  for (const root of set) for (const q of QUALITIES) {
+    let cost = null, open = false;
+    if (same(q.iv, root)) cost = q.cost;
+    else if (NO_FIFTH.includes(q.id) && same(q.iv.filter(i => i !== 7), root) && (!q.id.includes("9") || root === (rootHint ?? bassPc))) { cost = q.cost + 2; open = true; }
+    if (cost === null) continue;
+    if (rootHint != null) { if (root !== rootHint) cost += 20; } else if (bassPc != null && root !== bassPc) cost += 3;
+    if (!best || cost < best.cost) best = { root, q, cost, open };
+  }
+  if (!best || (rootHint != null && best.root !== rootHint)) return null;
+  const c = makeChord(best.root, best.q.id, rootHint != null ? null : bassPc);
+  if (best.open) { c.pcs = c.pcs.filter(p => set.has(p)); c.noteNames = c.pcs.map(p => noteInChord(p, c.root, Q[c.q])); }
+  return c;
+}
+function makeChord(root, id, bassPc) {
+  const q = Q[id], c = { kind: "chord", root, q: id, over: null };
+  c.rootName = rootName(root, q);
+  if (bassPc != null && bassPc !== root) c.over = q.iv.includes(mod12(bassPc - root)) ? noteInChord(bassPc, root, q) : plainNote(bassPc);
+  c.pcs = q.iv.map(i => mod12(root + i));
+  c.noteNames = c.pcs.map(p => noteInChord(p, root, q));
+  c.name = c.rootName + q.name + (c.over ? (id === "69" ? " over " : "/") + c.over : "");
+  return c;
+}
+const sameChord = (a, b) => !!a && !!b && a.kind === b.kind && a.name === b.name;
+
+/* ---- the chord pads of Coral37 ---- */
+const PAD = { DIM: 44, MIN: 45, MAJ: 46, SUS: 47, P6: 36, m7: 37, M7: 38, P9: 39 };
+const TOP_PADS = [44, 45, 46, 47], LOW_PADS = [36, 37, 38, 39], CHORD_PADS = [...TOP_PADS, ...LOW_PADS];
+/* pads: in the order they were pressed. The last pad of the top row counts. */
+function qualityFromPads(pads) {
+  const p = [...pads].filter(n => CHORD_PADS.includes(n));
+  if (!p.length) return null;
+  const top = p.filter(n => TOP_PADS.includes(n)).pop() || PAD.MAJ;
+  const low = p.filter(n => LOW_PADS.includes(n) && n !== PAD.P9).pop(), nine = p.includes(PAD.P9);
+  const base = { 44: "dim", 45: "min", 46: "maj", 47: "sus4" }[top];
+  const add = low === PAD.P6 ? "6" : low === PAD.m7 ? "7" : low === PAD.M7 ? "M" : "";
+  const T = {
+    maj: { "": "maj", 6: "6", 7: "7", M: "maj7" }, min: { "": "min", 6: "m6", 7: "m7", M: "mmaj7" },
+    dim: { "": "dim", 6: "dim7", 7: "m7b5", M: "dimmaj7" }, sus4: { "": "sus4", 6: "6sus4", 7: "7sus4", M: "sus4" },
+  };
+  const N = {
+    maj: { "": "add9", 6: "69", 7: "9", M: "maj9" }, min: { "": "madd9", 7: "m9" },
+    dim: { "": "dimadd9" }, sus4: { "": "sus4add9", 7: "9sus4" },
+  };
+  return nine && N[base][add] ? N[base][add] : T[base][add];
+}
+
+/* ---- which notes stayed, which moved ---- */
+function voiceMoves(from, to) {
+  const a = [...from].sort((x, y) => x - y), b = [...to].sort((x, y) => x - y);
+  const stay = a.filter(n => b.includes(n)), x = a.filter(n => !b.includes(n)), y = b.filter(n => !a.includes(n));
+  let best = null;
+  const walk = (i, used, pairs, cost) => {
+    if (best && cost >= best.cost) return;
+    if (i === x.length) { best = { cost: cost, pairs: pairs.slice() }; return; }
+    if (x.length - i > y.length - used.size) walk(i + 1, used, pairs, cost);      /* this one ends */
+    for (let j = 0; j < y.length; j++) if (!used.has(j)) {
+      used.add(j); pairs.push([x[i], y[j]]);
+      walk(i + 1, used, pairs, cost + Math.abs(x[i] - y[j]));
+      pairs.pop(); used.delete(j);
+    }
+  };
+  if (x.length <= 6 && y.length <= 6) walk(0, new Set(), [], 0);
+  const pairs = best ? best.pairs.filter(p => Math.abs(p[0] - p[1]) <= 4) : [];     /* a long jump is not a movement of one voice */
+  return { stay, moves: pairs, gone: x.filter(n => !pairs.some(p => p[0] === n)), fresh: y.filter(n => !pairs.some(p => p[1] === n)) };
+}
+
+/* ---- reads the messages of MIDI.md and says what is played ---- */
+class Reader {
+  constructor(clock) { this.clock = clock || (() => Date.now()); this.mode = 0; this.onControl = null; this.reset(); this.shown = null; this.history = []; this.quiet = false; }
+  reset() {
+    this.notes = new Map(); this.bass = new Map(); this.keys = new Map(); this.pads = new Map();
+    this.doubt = new Set(); this.pedal = false; this.lastQ = null; this.seen = new Map(); this.strikes = 0;
+    this.epStart = 0; this.rootSeen = null; this.live = false; this.loose = new Map(); this.orphans = new Map(); this.lastMsg = 0; this.lastSound = 0;
+  }
+  setMode(m) { if (m !== this.mode) { this.reset(); this.shown = null; } this.mode = m; }
+  newEpisode(t) { this.epStart = t; this.seen = new Map(); this.strikes = 0; }
+
+  feed(data, local) {
+    const t = this.clock(), st = data[0] & 0xf0, ch = (data[0] & 15) + 1, d1 = data[1], d2 = data[2] | 0;
+    if (data[0] >= 0xf0) return;
+    this.lastMsg = t;
+    const on = st === 0x90 && d2 > 0, off = st === 0x80 || (st === 0x90 && !d2);
+    if (ch === 14 && st === 0xb0 && d1 === 3 && d2 < 127) { this.setMode(d2 ? 1 : 0); return; }
+    if (this.mode === 1 && !local) return;                        /* the page plays the chords itself then, see Player */
+    if (ch === 14) {
+      if (on) { this.keys.delete(d1); this.keys.set(d1, { v: d2, t }); this.newEpisode(t); }
+      else if (off) { if (this.keys.delete(d1)) for (const [n, x] of this.notes) if (mod12(n) === mod12(d1)) this.loose.set(n, t); }
+      else if (st === 0xb0 && d1 === 64) this.pedal = d2 >= 64;
+    } else if (ch === 13) {
+      if (on) { this.pads.delete(d1); this.pads.set(d1, { v: d2, t }); this.doubt.delete(d1); if (CHORD_PADS.includes(d1)) { this.lastQ = qualityFromPads(this.held()); this.newEpisode(t); } }
+      else if (off) { this.pads.delete(d1); this.doubt.delete(d1); }
+      else if (st === 0xa0 && this.pads.has(d1)) this.pads.get(d1).p = d2;
+    } else if (ch === 1) {
+      if (on) {
+        this.notes.delete(d1); this.notes.set(d1, { v: d2, t }); this.loose.delete(d1); this.orphans.delete(d1); this.lastSound = t;
+        const pc = mod12(d1); this.strikes = this.seen.has(pc) ? this.strikes + 1 : 0; this.seen.set(pc, d1);
+      } else if (off) { this.notes.delete(d1); this.loose.delete(d1); this.orphans.delete(d1); this.lastSound = t; }
+    } else if (ch === 2) {
+      if (on) {
+        const pc = mod12(d1), last = [...this.keys.values()].pop();
+        if (this.rootSeen !== pc && !(last && t - last.t < 40)) { /* a chord of the recorder: no key began it */
+          const fresh = [...this.notes].filter(([, x]) => t - x.t < 40);
+          this.newEpisode(t); for (const [n] of fresh) this.seen.set(mod12(n), n);
+        }
+        this.bass.clear(); this.bass.set(d1, { v: d2, t }); this.rootSeen = pc; this.lastSound = t;    /* one bass note at a time */
+      } else if (off && this.bass.delete(d1) && !this.pedal) for (const n of this.notes.keys()) this.orphans.set(n, t);
+    }
+  }
+  held() { return [...this.pads.keys()].filter(p => CHORD_PADS.includes(p) && !this.doubt.has(p)); }
+
+  /* Notes whose note off was lost must not stay on the page. */
+  clean(t) {
+    const hands = this.keys.size > 0;
+    if (this.bass.size || this.pedal) this.orphans.clear();     /* what still sounds after its bass ended lost its note off */
+    for (const [n, o] of this.orphans) if (t - o > 80) { this.notes.delete(n); this.orphans.delete(n); }
+    for (const [n, x] of this.notes) {
+      const l = this.loose.get(n);
+      if (l !== undefined && !this.pedal && !this.bass.size && !hands && t - l > 700) { this.notes.delete(n); this.loose.delete(n); }
+    }
+    if (!hands && !this.pedal && t - this.lastMsg > 10000) { this.notes.clear(); this.bass.clear(); }
+    if (hands && !this.notes.size && t - this.lastSound > 2500) for (const [n, x] of this.keys) if (t - x.t > 2500) this.keys.delete(n);
+    if (t - this.lastMsg > 60000) { this.notes.clear(); this.bass.clear(); this.keys.clear(); this.pads.clear(); }
+  }
+
+  read() {
+    const t = this.clock();
+    this.clean(t);
+    const sounding = [...this.notes.keys()].filter(n => !this.orphans.has(n)).sort((a, b) => a - b), bass = [...this.bass.keys()][0];
+    const keyList = [...this.keys.keys()], pads = this.held(), padQ = qualityFromPads(pads);
+    let root = null, got = null, notes = sounding, hand = false;
+    if (bass !== undefined) root = mod12(bass);
+    else if (padQ && keyList.length && this.notes.size) root = mod12(keyList[keyList.length - 1]);
+    if (root !== null) {
+      const bt = bass !== undefined ? this.bass.get(bass).t : 0;
+      /* a melody over a recorded chord: these keys were played after the bass and are not part of it */
+      let list = sounding;
+      if (!pads.length && bass !== undefined) {
+        const mel = new Set([...this.keys].filter(([, k]) => k.t > bt + 40).map(([n]) => mod12(n)));
+        if (mel.size) list = list.filter(n => !(mel.has(mod12(n)) && this.notes.get(n).t > bt + 40));
+      }
+      const cand = padQ || this.lastQ, allowed = cand && new Set(Q[cand].iv.map(i => mod12(root + i)));
+      /* Notes that this chord brought, and notes from before it. The common notes of two chords are not sent again. */
+      const isNew = n => this.notes.get(n).t >= this.epStart - 60, set = l => new Set(l.map(mod12));
+      const fresh = list.filter(isNew), old = list.filter(n => !isNew(n)), fp = set(fresh);
+      const exact = fp.size >= 3 ? identify(fp, root, root) : null;
+      const fits = (l, pcs) => l.every(n => pcs.has(mod12(n)));
+      let real = null;
+      if (padQ && set(list).size === allowed.size && fits(list, allowed)) real = padQ;
+      else if (exact && fits(old, new Set(exact.pcs))) real = exact.q;
+      else if (padQ && fp.size && fits(fresh, allowed)) real = padQ;
+      else if (exact) real = exact.q;
+      if (real && !this.pedal) {                         /* an old note that does not belong here lost its note off */
+        const pcs = new Set(Q[real].iv.map(i => mod12(root + i)));
+        for (const n of old) if (!pcs.has(mod12(n))) { list = list.filter(m => m !== n); if (t - this.epStart > 400) this.notes.delete(n); }
+      }
+      if (exact && padQ && real !== padQ) for (const p of pads) if (this.pads.get(p).t < this.epStart) this.doubt.add(p);   /* so did this pad */
+      const now = new Set(list.map(mod12)), heard = new Set([...this.seen.keys(), ...now]);
+      const mel2 = list.length < sounding.length;
+      if (real && (now.size >= 3 || padQ)) got = makeChord(root, real);
+      else if (now.size >= 3) {
+        got = identify(now, root, root);
+        if (!got && cand && [...now].every(p => allowed.has(p))) got = makeChord(root, cand);
+      } else if (heard.size) {
+        const use = mel2 ? now : heard;
+        if (allowed && [...use].every(p => allowed.has(p)) && (padQ || this.strikes < 9 || use.size < 3)) got = makeChord(root, cand);
+        else {
+          got = identify(use, root, root);
+          if (!got) { /* part of a chord: the simplest one that contains these notes */
+            const q = QUALITIES.filter(x => [...use].every(p => x.iv.includes(mod12(p - root)))).sort((a, b) => a.iv.length - b.iv.length || a.cost - b.cost)[0];
+            if (q && use.size > 1) got = makeChord(root, q.id);
+          }
+        }
+      }
+      if (got) this.lastQ = padQ || got.q;
+      notes = now.size >= 3 || !got ? list : [...new Set([...this.seen.values(), ...list])].filter(n => got.pcs.includes(mod12(n))).sort((a, b) => a - b);
+      if (!got && sounding.length && this.shown && t - this.epStart < 400) return this.out(this.shown, notes, bass, true, false);
+    } else {
+      hand = true;
+      if (keyList.length > sounding.length && t - this.epStart > 30 && sounding.length) notes = keyList.slice().sort((a, b) => a - b);   /* arpeggio by hand */
+      const pcs = new Set(notes.map(mod12));
+      if (pcs.size >= 3) got = identify(pcs, mod12(notes[0])) || { kind: "many", name: [...pcs].map(plainNote).join(" "), pcs: [...pcs], noteNames: [...pcs].map(plainNote) };
+      else if (pcs.size === 2) got = { kind: "two", iv: mod12(notes[notes.length - 1] - notes[0]), name: [...pcs].map(plainNote).join(" "), pcs: [...pcs], noteNames: [...pcs].map(plainNote) };
+      else if (pcs.size === 1) got = { kind: "one", name: plainNote(notes[0]), pcs: [...pcs], noteNames: [...pcs].map(plainNote) };
+    }
+    return this.out(got, notes, bass, !!got, hand);
+  }
+  out(chord, notes, bass, live, hand) {
+    const t = this.clock();
+    let changed = false;
+    if (chord && !sameChord(chord, this.shown)) { this.prevShown = this.shown; this.shown = chord; this.shownAt = t; changed = true; }
+    if (chord && chord.kind === "chord") {
+      const h = this.history[this.history.length - 1];
+      const shape = notes.slice();
+      if (!h || !sameChord(h.chord, chord)) {
+        if (h && t - h.t < 140 && this.epStart === h.ep && this.epStart) this.history.pop();     /* a correction of the last one */
+        if (!this.quiet) { this.history.push({ chord, notes: shape, bass, t, ep: this.epStart }); if (this.history.length > 8) this.history.shift(); }
+      } else if (shape.length > h.notes.length && this.epStart === h.ep) h.notes = shape;
+    }
+    this.live = live;
+    return { chord: this.shown, live, changed, notes, bass, keys: this.keys, pads: this.pads, hand, handKeys: this.pads.size ? [] : [...this.keys.keys()].sort((a, b) => a - b) };
+  }
+}
+
+/* ---- the page's own small Coral37: mouse and computer keys, and the keyboard in its controller mode ----
+ * It speaks the same messages as the real one, so the rest of the page needs only one way to listen. */
+class Player {
+  constructor(send) { this.send = send; this.pads = []; this.keys = []; this.now = new Map(); this.bass = null; this.vel = 96; }
+  padDown(p, v = 100) { this.send([0x9c, p, v]); if (CHORD_PADS.includes(p)) { this.pads = this.pads.filter(x => x !== p).concat(p); this.make(); } else this.send([0x99, DRUM_OF_PAD[p], v]), this.send([0x89, DRUM_OF_PAD[p], 0]); }
+  padUp(p) { this.send([0x8c, p, 0]); if (this.pads.includes(p)) { this.pads = this.pads.filter(x => x !== p); if (this.pads.length) this.make(); } }
+  keyDown(k, v = 96) { this.vel = v; this.downAt = Date.now(); if (this.keys.includes(k)) this.keyUp(k); this.keys.push(k); this.send([0x9d, k, v]); this.make(k); }
+  /* a very short click still lasts long enough to be heard and seen */
+  tapUp(k) { const left = 70 - (Date.now() - (this.downAt || 0)); if (left > 0) setTimeout(() => this.keyUp(k), left); else this.keyUp(k); }
+  keyUp(k) { if (!this.keys.includes(k)) return; this.keys = this.keys.filter(x => x !== k); this.send([0x8d, k, 0]); this.make(); }
+  allUp() { for (const k of this.keys.slice()) this.keyUp(k); for (const p of this.pads.slice()) this.padUp(p); this.set([], null); }
+  make(fresh) {
+    if (!this.keys.length) { this.chordOn = false; return this.set([], null); }
+    const q = qualityFromPads(this.pads);
+    if (!q) { if (this.chordOn && fresh === undefined) return; this.chordOn = false; return this.set(this.keys, null, fresh); }
+    this.chordOn = true;
+    const root = this.keys[this.keys.length - 1], v = voicing(root, q);
+    this.set(v.notes, v.bass);
+  }
+  set(notes, bass, fresh) {
+    for (const n of [...this.now.keys()]) if (!notes.includes(n) || n === fresh) { this.send([0x80, n, 0]); this.now.delete(n); }
+    for (const n of notes) if (!this.now.has(n)) { this.send([0x90, n, this.vel]); this.now.set(n, 1); }
+    if (bass !== this.bass) { if (this.bass !== null) this.send([0x81, this.bass, 0]); if (bass !== null) this.send([0x91, bass, this.vel]); this.bass = bass; }
+  }
+}
+/* the inversion that lies nearest to the middle of the keyboard and to the key */
+function voicing(root, id) {
+  const iv = Q[id].iv, centre = 60 + (root - 60) / 2;
+  let best = null;
+  for (let o = -24; o <= 24; o += 12) for (let r = 0; r < iv.length; r++) {
+    const n = iv.map((i, k) => root + o + i + (k < r ? 12 : 0)).sort((a, b) => a - b);
+    const d = Math.abs(n.reduce((s, x) => s + x, 0) / n.length - centre);
+    if (!best || d < best.d - 1e-9) best = { d, notes: n };
+  }
+  return { notes: best.notes, bass: 31 + mod12(root - 31) };
+}
+const DRUM_OF_PAD = { 48: 36, 49: 38, 50: 39, 51: 42, 40: 46, 41: 47, 42: 37, 43: 56 };
+</script>
+<script>
+/* The sound from the computer. Soft tones, a low-pass filter over everything and a limiter, so that nothing gets sharp or loud. */
+"use strict";
+class Synth {
+  constructor() { this.ctx = null; this.on = false; this.v = new Map(); this.level = .7; }
+  start() {
+    if (this.ctx) { if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {}); return; }
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+    const c = this.ctx = new A({ latencyHint: "interactive" });
+    this.out = c.createGain(); this.out.gain.value = this.level * .8;
+    const soft = c.createBiquadFilter(); soft.type = "lowpass"; soft.frequency.value = 6200; soft.Q.value = .3;
+    const lim = c.createDynamicsCompressor(); lim.threshold.value = -16; lim.knee.value = 14; lim.ratio.value = 7; lim.attack.value = .004; lim.release.value = .18;
+    const rev = c.createConvolver(), len = c.sampleRate * 1.7 | 0, buf = c.createBuffer(2, len, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = buf.getChannelData(ch); let lp = 0; for (let i = 0; i < len; i++) { lp += ((Math.random() * 2 - 1) - lp) * .22; d[i] = lp * Math.pow(1 - i / len, 2.6); } }
+    rev.buffer = buf; this.wet = c.createGain(); this.wet.gain.value = .42;
+    this.dry = c.createGain(); this.dry.connect(soft); this.wet.connect(rev); rev.connect(soft); soft.connect(lim); lim.connect(this.out); this.out.connect(c.destination);
+    const nb = c.createBuffer(1, c.sampleRate, c.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1; this.noise = nb;
+    if (c.state === "suspended") c.resume().catch(() => {});
+  }
+  ready() { return this.on && this.ctx && this.ctx.state === "running"; }
+  volume(x) { this.level = x; if (this.ctx) this.out.gain.setTargetAtTime(x * .8, this.ctx.currentTime, .03); }
+  feed(m) {
+    if (!this.on || !this.ctx) return;
+    const st = m[0] & 0xf0, ch = (m[0] & 15) + 1;
+    if (st === 0x90 && m[2]) { if (ch === 1 || ch === 2) this.note(ch, m[1], m[2]); else if (ch === 10) this.drum(m[1], m[2]); }
+    else if ((st === 0x80 || st === 0x90) && ch < 3) this.end(ch * 128 + m[1]);
+  }
+  note(ch, n, vel) {
+    const c = this.ctx, t = c.currentTime, id = ch * 128 + n; this.end(id, .02);
+    if (this.v.size > 20) this.end(this.v.keys().next().value, .05);
+    const f = 440 * Math.pow(2, (n - 69) / 12), g = c.createGain(), lp = c.createBiquadFilter(), v = Math.pow(vel / 127, 1.3), os = [];
+    lp.type = "lowpass"; lp.Q.value = .2;
+    const add = (type, ratio, gain, det) => { const o = c.createOscillator(), x = c.createGain(); o.type = type; o.frequency.value = f * ratio; o.detune.value = det || 0; x.gain.value = gain; o.connect(x); x.connect(lp); o.start(t); os.push(o); return x; };
+    if (ch === 2) { add("sine", 1, .75); add("triangle", 1, .32); add("sine", 2, .12); lp.frequency.value = 620; }
+    else { add("triangle", 1, .42, -4); add("sine", 1, .4, 4); const b = add("sine", 2, .13); b.gain.setTargetAtTime(.03, t, .5); const h = add("sine", 4, .05 * v); h.gain.setTargetAtTime(0, t, .12); lp.frequency.setValueAtTime(1300 + 2500 * v, t); lp.frequency.setTargetAtTime(950 + 800 * v, t, .7); }
+    const peak = (ch === 2 ? .34 : .2) * (.3 + .7 * v);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + .009); g.gain.setTargetAtTime(peak * .55, t + .02, .5); g.gain.setTargetAtTime(peak * .22, t + 1.6, 2.6);
+    lp.connect(g); g.connect(this.dry); if (ch === 1) g.connect(this.wet);
+    this.v.set(id, { g, os, t });
+  }
+  end(id, rel = .13) {
+    const x = this.v.get(id); if (!x) return; this.v.delete(id);
+    const t = this.ctx.currentTime; if (x.g.gain.cancelAndHoldAtTime) x.g.gain.cancelAndHoldAtTime(t); else { const y = x.g.gain.value; x.g.gain.cancelScheduledValues(t); x.g.gain.setValueAtTime(y, t); }
+    x.g.gain.setTargetAtTime(0, t, rel); for (const o of x.os) o.stop(t + rel * 8); x.os[0].onended = () => x.g.disconnect();
+  }
+  silence() { for (const id of [...this.v.keys()]) this.end(id, .04); }
+  drum(n, vel, when) {
+    if (!this.ready()) return;
+    const c = this.ctx, t = Math.max(when || 0, c.currentTime), v = .35 + .65 * vel / 127;
+    const tone = (f0, f1, dur, g, type = "sine") => { const o = c.createOscillator(), a = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * .5); a.gain.setValueAtTime(g * v, t); a.gain.exponentialRampToValueAtTime(.0005, t + dur); o.connect(a); a.connect(this.dry); o.start(t); o.stop(t + dur); };
+    const hiss = (type, f, q, dur, g, d = 0) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), a = c.createGain(); s.buffer = this.noise; b.type = type; b.frequency.value = f; b.Q.value = q; a.gain.setValueAtTime(0, t); a.gain.setValueAtTime(g * v, t + d); a.gain.exponentialRampToValueAtTime(.0005, t + d + dur); s.connect(b); b.connect(a); a.connect(this.dry); s.start(t + d, Math.random() * .4); s.stop(t + d + dur); };
+    if (n === 36) tone(125, 46, .26, .62); else if (n === 38) { tone(210, 165, .11, .2); hiss("bandpass", 1900, .7, .15, .3); }
+    else if (n === 39) { hiss("bandpass", 1300, 1.2, .03, .3); hiss("bandpass", 1300, 1.2, .14, .28, .022); }
+    else if (n === 42) hiss("highpass", 5200, .4, .045, .16); else if (n === 46) hiss("highpass", 4800, .4, .24, .13);
+    else if (n === 47) tone(170, 95, .28, .42); else if (n === 37) { tone(820, 760, .035, .22, "triangle"); hiss("bandpass", 2300, 2, .02, .16); }
+    else if (n === 56) { tone(560, 556, .3, .12); tone(845, 840, .22, .08); }
+    else if (n === 35 || n === 41 || n === 43 || n === 45) tone(140, 60, .24, .4); else hiss("highpass", 4200, .4, .06, .1);
+  }
+}
+</script>
+<script>
+/* The eight lessons. say: what to do. after: what happened, shown when it sounded.
+ * pads and keys: what is marked. chord, seq, hand, hands: what the page waits for. */
+"use strict";
+const { DIM, MIN, MAJ, SUS, P6, m7, M7, P9 } = PAD;
+const LESSONS = [
+  { title: "Bright and dark", ear: "Listen for the mood of the room. The key stays the same, but the light changes.", steps: [
+    { say: "Hold the pad MAJ and play the key C.", pads: [MAJ], keys: [60], chord: [0, "maj"], after: "This is C major. To many ears it sounds open and bright." },
+    { say: "Now hold MIN instead and play the same C.", pads: [MIN], keys: [60], chord: [0, "min"], after: "This is C minor. It has the same root, but it feels darker and more inward." },
+    { say: "Go back and forth: MAJ, MIN, MAJ. Let each chord ring.", pads: [MAJ, MIN], keys: [60], seq: [[0, "maj"], [0, "min"], [0, "maj"]], after: "One pad changes the whole mood. Songs use this contrast all the time." },
+    { say: "If the light of CHORD is on, press CHORD. Then play C, E and G together, with three fingers.", keys: [60, 64, 67], hand: [60, 64, 67], after: "The same bright chord, and this time you made it yourself." } ] },
+  { title: "The one note", ear: "Listen for the note in the middle. The other two do not move.", steps: [
+    { say: "Play C with the pad MAJ. Look at the three notes: C, E and G.", pads: [MAJ], keys: [60], chord: [0, "maj"], after: "C is the root. E lies in the middle. G is on top." },
+    { say: "Play C with the pad MIN. Only one note is different.", pads: [MIN], keys: [60], chord: [0, "min"], after: "E fell to E\u266d, the very next key on its left. This is called a half step." },
+    { say: "Now by hand. If the light of CHORD is on, press CHORD. Play C, E and G.", keys: [60, 64, 67], hand: [60, 64, 67], after: "Keep your fingers there. The next step needs only one of them." },
+    { say: "Leave C and G where they are. Move your middle finger from E to E\u266d.", keys: [60, 63, 67], names: { 63: "E\u266d" }, hand: [60, 63, 67], after: "One finger moved by one key, and major became minor." },
+    { say: "Try it in another place. Play A, C and E, then raise the C to C\u266f.", keys: [57, 60, 61, 64], names: { 61: "C\u266f" }, hands: [[57, 60, 64], [57, 61, 64]], labels: ["Am", "A"], after: "First A minor, then A major. The middle note decides, whatever the root is." } ] },
+  { title: "A question and its answer", ear: "Listen for a small pull. The first chord leans, and the second one lets go.", steps: [
+    { say: "Hold the pad SUS and play C. Let it ring.", pads: [SUS], keys: [60], chord: [0, "sus4"], after: "This chord is suspended. It is neither bright nor dark. It hangs in the air." },
+    { say: "Change to the pad MAJ and play C again.", pads: [MAJ], keys: [60], chord: [0, "maj"], after: "F fell to E, by a half step. That small step is the feeling of arriving." },
+    { say: "Try it on G. First SUS, then MAJ.", pads: [SUS, MAJ], keys: [55], seq: [[7, "sus4"], [7, "maj"]], after: "Now C fell to B. The same pull works from every root." },
+    { say: "If the light of CHORD is on, press CHORD. By hand, play C, F and G. Then move only F down to E.", keys: [60, 64, 65, 67], hands: [[60, 65, 67], [60, 64, 67]], labels: ["Csus4", "C"], after: "You asked the question, and you gave the answer." } ] },
+  { title: "Softer colours", ear: "Listen for the edges. A fourth note makes them softer.", steps: [
+    { say: "Play C with the pad MAJ. This is the plain colour.", pads: [MAJ], keys: [60], chord: [0, "maj"], after: "Clear and simple. Keep it in your ear." },
+    { say: "Now hold only the pad M7 and play C.", pads: [M7], keys: [60], chord: [0, "maj7"], after: "The new note is B, one half step below C. It turns bright into dreamy." },
+    { say: "Hold MIN and play A. This is a plain minor chord.", pads: [MIN], keys: [57], chord: [9, "min"], after: "Dark and simple. The next step makes it warmer." },
+    { say: "Hold MIN and m7 together and play A.", pads: [MIN, m7], keys: [57], chord: [9, "m7"], after: "The new note is G. The chord is still dark, but it is relaxed now." },
+    { say: "If the light of CHORD is on, press CHORD. By hand, with four fingers: A, C, E and G.", keys: [57, 60, 64, 67], hand: [57, 60, 64, 67], after: "Look closely: C major hides inside this chord. C, E and G are its upper three notes." } ] },
+  { title: "The way home", ear: "Listen for the wish to move on. Stop on G7 and wait a moment before you go home.", steps: [
+    { say: "Play C with the pad MAJ. Call this place home.", pads: [MAJ], keys: [60], chord: [0, "maj"], after: "Nothing pulls here. You could stop at any time." },
+    { say: "Hold only the pad m7 and play G. Wait and listen.", pads: [m7], keys: [55], chord: [7, "7"], after: "This is G7. It sounds unfinished. Do you hear where it wants to go?" },
+    { say: "Go home: MAJ and C.", pads: [MAJ], keys: [60], chord: [0, "maj"], after: "That was the pull. A great many songs end with these two chords." },
+    { say: "Here is the reason. If the light of CHORD is on, press CHORD. Play only B and F, then C and E.", keys: [59, 60, 64, 65], hands: [[59, 65], [60, 64]], labels: ["B F", "C E"], after: "B rises to C and F falls to E. Both move by just a half step, towards each other." },
+    { say: "Now all of it by hand: G, B, D, F. Then C, E, G.", keys: [55, 59, 62, 65, 60, 64, 67], phase: [[55, 59, 62, 65], [60, 64, 67]], hands: [[55, 59, 62, 65], [60, 64, 67]], labels: ["G7", "C"], after: "Welcome home. You can take this road from many chords." } ] },
+  { title: "Four chords, many songs", ear: "Listen to the four chords as one round. The end leads back to the beginning.", steps: [
+    { say: "One finger and one pad: MIN and A. Then MAJ with F, C and G.", pads: [MIN, MAJ], keys: [57, 53, 60, 55], follow: true, seq: [[9, "min"], [5, "maj"], [0, "maj"], [7, "maj"]], after: "You have probably heard this round in many songs." },
+    { say: "Play the round again. Count slowly to four on each chord.", pads: [MIN, MAJ], keys: [57, 53, 60, 55], follow: true, seq: [[9, "min"], [5, "maj"], [0, "maj"], [7, "maj"]], after: "A steady count matters more than speed." },
+    { say: "Start in another place: C, G, A minor, F.", pads: [MIN, MAJ], keys: [57, 53, 60, 55], follow: true, seq: [[0, "maj"], [7, "maj"], [9, "min"], [5, "maj"]], after: "The same four chords. The round begins brighter now, because it begins at C." },
+    { say: "If the light of CHORD is on, press CHORD. By hand, each chord with three fingers: A minor, F, C, G.", hands: [[57, 60, 64], [53, 57, 60], [60, 64, 67], [55, 59, 62]], labels: ["Am", "F", "C", "G"], follow: true, after: "Your hand had to jump. The next lesson shows an easier way." } ] },
+  { title: "Small movements", ear: "Listen for a smooth line. The chords change, but your hand almost stays.", steps: [
+    { say: "If the light of CHORD is on, press CHORD. By hand, play A, C and E. This is A minor.", hand: [57, 60, 64], after: "Stay here. The next chord is only one key away." },
+    { say: "Keep A and C. Move only E up to F.", hand: [57, 60, 65], after: "This is F major. Its notes are F, A and C, in a different order." },
+    { say: "Keep C. Move A down to G, and F down to E.", hand: [55, 60, 64], after: "This is C major, with G at the bottom." },
+    { say: "Keep G. Move C down to B, and E down to D.", hand: [55, 59, 62], after: "This is G major. Every finger moved to a neighbour, or not at all." },
+    { say: "Now the whole round, slowly: A minor, F, C, G.", hands: [[57, 60, 64], [57, 60, 65], [55, 60, 64], [55, 59, 62]], labels: ["Am", "F", "C", "G"], follow: true, after: "The same four chords as before, now smooth. Your keyboard does something similar when you use one finger and a pad." } ] },
+  { title: "Your own four", ear: "Listen for what you like. There is no wrong answer here.", steps: [
+    { say: "Start a rhythm. Press SEQ PLAY on the keyboard, or use the button here.", rhythm: true, after: "Let it run for the whole lesson. It gives your chords a floor to stand on." },
+    { say: "Play four chords that you like. Use any key and any chord pad.", collect: true, after: "These four are yours now. The page keeps them in this lesson." },
+    { say: "Play them again in this order, together with the rhythm.", own: true, after: "That is a piece of music. You made it." },
+    { say: "Choose the first one and play it by hand, without a pad.", ownHand: true, after: "You know how to begin with one finger, and how to finish with your whole hand." } ] },
+];
+
+/* What each control does. [name, sentence, more] */
+const TELL = {
+  keys: ["The keys", "They play like a piano. While you hold a chord pad, one key plays a whole chord.", "The harder you press, the louder the note. The key you press is the root, the note that gives the chord its name."],
+  p44: ["DIM", "Press it, then play a key: you get a diminished chord. It is tight and uneasy.", "With m7 it becomes softer. With 6 it becomes even more tense."],
+  p45: ["MIN", "Press it, then play a key: you get a minor chord. It is darker and more inward.", "Add m7 for a warm and relaxed colour."],
+  p46: ["MAJ", "Press it, then play a key: you get a major chord. It is bright and settled.", "Compare it with MIN on the same key. Only one note changes."],
+  p47: ["SUS", "Press it, then play a key: you get a suspended chord. It hangs in the air and waits for an answer.", "Change to MAJ on the same key to give the answer."],
+  p36: ["6", "Adds the sixth note above the root. The chord sounds friendly and at ease.", "Alone it gives a major chord. Together with MIN it gives a minor chord."],
+  p37: ["m7", "Adds a small seventh. Alone, the chord becomes restless and pulls to another one.", "Together with MIN it becomes warm and relaxed."],
+  p38: ["M7", "Adds a large seventh. The chord becomes soft and dreamy.", "It is one half step below the root."],
+  p39: ["9", "Adds the ninth note above the root. The chord gets more air.", "Press it together with m7 or M7 for even richer chords."],
+  p48: ["kick", "The big low drum. Hit it softly or hard."], p49: ["snare", "The bright drum that often comes on the second and the fourth beat."], p50: ["clap", "Hands that clap."], p51: ["hat", "The short tick of two closed cymbals. It keeps the time."],
+  p40: ["open", "The same two cymbals, but open. The sound rings longer."], p41: ["tom", "A round drum, good for a run into the next bar."], p42: ["rim", "A dry click, like a stick on the edge of a drum.", "In the lessons it takes this page one step back."], p43: ["bell", "A small metal bell. It stands out, so use it sparingly.", "In the lessons it takes this page to the next step."],
+  k1: ["K1", "The volume of the keyboard.", "The keyboard remembers it when you switch it off."],
+  k2: ["K2", "Chooses the scale, for example Major or Locrian. Press SCALE to use it.", "After KNOB BANK it chooses the pattern of the arpeggio."],
+  k3: ["K3", "Chooses the sound of the bass.", "After KNOB BANK it sets how fast the arpeggio runs."],
+  k4: ["K4", "Chooses the sound of the chords. In GLOBE and FX it turns the pages.", "Every sound has a number. The two arrow buttons change the sound too. After KNOB BANK this knob sets how many octaves the arpeggio covers."],
+  k5: ["K5", "Moves the notes of the chord to other places on the keyboard. The chord keeps its name.", "After KNOB BANK it sets the length of the arpeggio notes."],
+  k6: ["K6", "Glide: each new note slides from the one before.", "After KNOB BANK it sets how slowly a sound begins."],
+  k7: ["K7", "Chooses the base note of the scale.", "After KNOB BANK it sets how long a sound fades after you let go."],
+  k8: ["K8", "The tempo of the rhythm and of the arpeggio.", "After KNOB BANK it chooses another set of drums."],
+  f1: ["Fader 1", "The low-pass filter. At the bottom it does nothing, and the sound is bright. The further you push it up, the darker the sound becomes.", "The faders are the effects that are switched on. This is how they are at the start. After FADER BANK this one sets how loud the chords are."], f2: ["Fader 2", "Distortion: it makes the sound rough and fat. At the bottom it does nothing.", "After FADER BANK it sets how loud the bass is."],
+  f3: ["Fader 3", "Phaser: the sound turns slowly, as if it moves past you.", "After FADER BANK it sets how loud the drums are."], f4: ["Fader 4", "Reverb: how large the room sounds.", "If you switch on more effects on the FX page, FADER BANK leads to them."],
+  b102: ["KNOB BANK", "Gives K2 to K8 a second set of jobs. Press it again to go back.", "The screen shows the new jobs for a moment. K1 always stays the volume."], b103: ["FADER BANK", "Gives the four faders the volumes of the chords, the bass and the drums. Press it again to go back.", "If more than four effects are on, the fifth and the sixth come first."],
+  b104: ["Left arrow", "Goes back to the sound before this one. The screen shows its number."], b105: ["Right arrow", "Goes to the next sound. The screen shows its number.", "PATCH brings you back to the piano, sound 053."],
+  b106: ["OCTAVE -", "Makes everything one octave lower."], b107: ["OCTAVE +", "Makes everything one octave higher."],
+  b108: ["ARP", "Plays the notes of the chord one after another. Press it again to stop.", "This is called an arpeggio. After KNOB BANK, the knobs K2 to K5 change it."],
+  b109: ["NOTE REPEAT", "The whole chord repeats in time. Press it again to stop.", "Hold a drum pad while it is on, and you hear a drum roll."],
+  b110: ["SCALE", "Moves notes that do not fit into the musical key. A melody can hardly go wrong then.", "Press it again to switch it off. K2 chooses the scale, and K7 chooses its base note."],
+  b111: ["CHORD", "With its light on, a chord pad stays on when you let it go. Press the same pad again to end it.", "With its light off, a chord pad works only while you hold it. Hold CHORD for one second, and the pads play single notes. Press CHORD to go back."],
+  b112: ["GLOBE", "Opens the settings. You never need them just to play.", "The hardware check is on the last page there. PATCH leads out."],
+  b113: ["BT", "Turns the keyboard into a controller for music software. It is silent then.", "Press it again to play. While the mode is on, this page makes the chords."],
+  b114: ["PATCH", "Always brings you back to the start, from anywhere.", "Hold it for one second to play cats and dogs."],
+  b115: ["PARA", "Opens the sound editor. It is there for exploring.", "In the sequencer it opens the row that you chose, and the next press goes back."], b116: ["FX", "Opens the page of the effects. It shows the fader of each effect. Press it again to close the page.", "Hold it for one second to switch all effects off or on."],
+  b117: ["SEQ", "Opens the sequencer. Press SEQ REC there to record the keys and the drum pads together.", "Press SEQ again for the rhythms, and once more to go back."], b118: ["SEQ PLAY", "Starts the rhythm, or the pattern that you played last. Press it again to stop."],
+  b119: ["SEQ REC", "Opens the round: eight steps that repeat what you play, and every key fits. Press it again to leave.", "In the sequencer it records the keys and the drum pads."],
+  pitch: ["Pitch wheel", "Bends the notes up or down. It returns to the middle by itself.", "Small movements sound best."], mod: ["Mod wheel", "Makes the sound brighter. At the bottom it does nothing.", "It stays where you leave it."],
+  pedal: ["Pedal", "Notes ring on while you hold the pedal down.", "It is a separate pedal. You do not need one."],
+  screen: ["The screen", "Shows the chord that you play and its notes. The root has its own colour.", "You can play without looking at it."],
+};
+</script>
+<script>
+"use strict";
+const $ = s => document.querySelector(s), el = (t, c, p, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; if (p) p.appendChild(e); return e; };
+const FIELD = { none: ["#d8cdbd", 0], maj: ["#f0b84c", 0], min: ["#2e4867", 1], sus: ["#b9d5cd", 0], dim: ["#5a3a58", 1], dom: ["#e2834f", 0], soft: ["#f0c6a6", 0], min7: ["#476577", 1], six: ["#dcc35c", 0], deep: ["#35524f", 1], nine: ["#f3d684", 0] };
+const INK = ["#251d18", "#fdf6ea"];
+const store = { get(k, d) { try { const v = localStorage.getItem("coral37-" + k); return v === null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem("coral37-" + k, JSON.stringify(v)); } catch { /* the page works without it */ } } };
+
+const clock = () => performance.now(), reader = new Reader(clock), synth = new Synth();
+let view = "play", port = null, access = null, busy = false, askedAt = -9e9, layoutNames = {}, keepKeys = false, lastDrumPad = 0, rhythmSeen = 0, state = reader.read();
+const player = new Player(m => hear(m, true));
+
+/* ---- every message goes through here: from the keyboard and from the page ---- */
+function hear(m, local) {
+  const st = m[0] & 0xf0, ch = (m[0] & 15) + 1, was = reader.mode;
+  if (!local && was === 0 && (ch === 13 || ch === 14) && st === 0x90 && m[2] && (player.keys.length || player.pads.length)) letGo();
+  reader.feed(m, local);
+  if (reader.mode !== was) modeChanged();
+  if (!local && was === 1 && reader.mode === 1) {          /* controller mode: the keyboard is silent, the page makes the chords */
+    if (ch === 1 && (st === 0x90 || st === 0x80)) { if (st === 0x90 && m[2]) player.keyDown(m[1], m[2]); else player.keyUp(m[1]); }
+    if (ch === 10 && (st === 0x90 || st === 0x80) && m[1] >= 36 && m[1] <= 51) { if (st === 0x90 && m[2]) player.padDown(m[1], m[2]); else player.padUp(m[1]); }
+  } else synth.feed(m);
+  if (ch === 13 && st === 0x90) lastDrumPad = clock();
+  if (!local && ch === 10 && st === 0x90 && reader.mode === 0 && clock() - lastDrumPad > 60) rhythmSeen = clock();
+  const c = controlOf(m, local); if (c) touch(c.id, c);
+  if (!local && c && c.on === 1 && view === "learn") byPad(c.id);
+  wake();
+}
+/* In the lessons two drum pads turn the pages, so that both hands can stay on the keyboard. */
+let paged = -9e9;
+function byPad(id) {
+  if (id !== "p43" && id !== "p42" || clock() - paged < 250) return; paged = clock();
+  if (id === "p43") next(); else if (stepNo) openStep(lesson, stepNo - 1); else if (lesson) openStep(lesson - 1, LESSONS[lesson - 1].steps.length - 1);
+}
+const RAW = { bend: 8192, mod: 0, pedal: 0 };
+function controlOf(m, local) {
+  const st = m[0] & 0xf0, ch = (m[0] & 15) + 1, ctl = reader.mode === 1 ? 1 : 14, d1 = m[1], d2 = m[2];
+  if (st === 0x90 && d2 && ch === (reader.mode === 1 && !local ? 10 : 13)) return { id: "p" + d1, on: 1 };
+  if (st === 0x80 && ch === (reader.mode === 1 && !local ? 10 : 13)) return { id: "p" + d1, on: 0 };
+  if (local || ch !== ctl) return null;
+  if (st === 0x90 && d2) return { id: "keys", on: 2 };
+  if (st === 0xe0) { const v = d1 | d2 << 7, far = Math.abs(v - 8192) > 300; RAW.bend = v; return { id: "pitch", on: far ? 1 : 0, v: v / 16383, silent: !far }; }
+  if (st !== 0xb0) return null;
+  if (d1 === 1) { const same = RAW.mod === d2; RAW.mod = d2; return { id: "mod", on: 2, v: d2 / 127, silent: same || clock() - askedAt < 400 }; }
+  if (d1 === 64) { const down = d2 >= 64; const same = RAW.pedal === down; RAW.pedal = down; return { id: "pedal", on: down ? 1 : 0, silent: !down || same }; }
+  if (d1 >= 20 && d1 <= 27) return { id: "k" + (d1 - 19), on: 2, turn: reader.mode === 1 ? null : d2 - 64, pos: reader.mode === 1 ? d2 : null };
+  if (d1 >= 28 && d1 <= 31) return { id: "f" + (d1 - 27), on: 2, v: d2 / 127 };
+  if (d1 >= 102 && d1 <= 119) return { id: "b" + d1, on: d2 ? 1 : 0 };
+  return null;
+}
+function modeChanged() {
+  player.keys = []; player.pads = []; player.now = new Map(); player.bass = null; synth.silence();
+  if (reader.mode === 1) say("mode", synth.on ? "The keyboard is in controller mode, so this page makes the chords. Press BT to let the keyboard play by itself again."
+    : "The keyboard is in controller mode and silent. Turn on the sound here, or press BT to let it play by itself again.", synth.on ? null : ["Turn on", () => setSound(true)]);
+  else unsay("mode");
+}
+function letGo() { player.allUp(); }
+
+/* ---- one plain sentence at a time ---- */
+let told = null;
+function say(id, text, act) { told = id; const n = $("#note"); n.hidden = false; n.textContent = ""; el("span", "", n, text); if (act) { const b = el("button", "", n, act[0]); b.onclick = () => { unsay(id); act[1](); }; } const x = el("button", "x", n, "Close"); x.onclick = () => unsay(id); }
+function unsay(id) { if (!id || told === id) { told = null; $("#note").hidden = true; } }
+
+/* ---- the keyboard ---- */
+const isOurs = p => /CoralFlower FM-1|SMK-?37/i.test(p.name || "");
+async function connect(quiet) {
+  if (busy) return; busy = true;
+  try {
+    if (!navigator.requestMIDIAccess) { say("midi", "This browser cannot talk to a keyboard. Open the page in Chrome or Edge, or play here with the mouse."); return; }
+    if (!access) {
+      try { access = await navigator.requestMIDIAccess(); }
+      catch { access = null; say("midi", "The browser is not allowed to use the keyboard. Click the symbol to the left of the address, allow MIDI, and then click Connect the keyboard."); return; }
+      access.onstatechange = () => { clearTimeout(connect.t); connect.t = setTimeout(plugged, 250); };
+    }
+    /* An FM-1 has the same name. Only the SMK-37 speaks on channels 13 and 14, so the first one that does is the right one. */
+    const inputs = [...access.inputs.values()].filter(p => isOurs(p) && p.state !== "disconnected"), good = [];
+    if (!inputs.length) { say("midi", "No keyboard found. Switch it on and check the USB cable. The page connects as soon as it appears."); return; }
+    for (const p of inputs) try { await p.open(); good.push(p); } catch { /* counted below */ }
+    if (!good.length) { say("midi", "Another program is using the keyboard. Close that program, and then click Connect the keyboard."); return; }
+    port = good[0];
+    for (const p of good) p.onmidimessage = e => {
+      if (e.data.length < 2 || e.data[0] >= 0xf0) return;
+      if (p !== port) { const ch = (e.data[0] & 15) + 1; if (ch !== 13 && ch !== 14 || port.sure) return; port = p; reader.reset(); }
+      if ((e.data[0] & 15) === 13) port.sure = true;
+      hear(e.data, false);
+    };
+    letGo(); reader.reset(); reader.mode = 0; unsay("midi"); unsay("cable");
+    showPort(); setSound(store.get("soundWithKeyboard", false), true);
+    askedAt = clock();
+    for (const out of [...access.outputs.values()].filter(p => isOurs(p) && p.state !== "disconnected")) try { await out.open(); out.send([0xbd, 3, 127]); } catch { /* the page can listen without it */ }
+    if (!synth.on && !quiet) say("sound", "Connected. You hear the keyboard in your headphones. To use the speakers of this computer, turn on its sound here.", ["Turn on", () => setSound(true)]);
+  } finally { busy = false; }
+}
+function plugged() {
+  if (port && port.state === "disconnected") {
+    port.onmidimessage = null; port.sure = false; port = null; reader.reset(); reader.mode = 0; synth.silence(); letGo(); showPort(); setSound(true, true); wake();
+    say("cable", "The keyboard is gone. Check the cable and the power switch. The page connects again by itself."); return;
+  }
+  if (!port) connect(true);
+}
+function showPort() { const c = $("#conn"); c.textContent = port ? "Keyboard connected" : "Connect the keyboard"; c.classList.toggle("on", !!port); c.disabled = !!port; document.body.classList.toggle("nokb", !port); drawHelp(); }
+function setSound(on, auto) {
+  synth.on = on; if (on) synth.start(); if (!on) synth.silence();
+  if (port && !auto) store.set("soundWithKeyboard", on);
+  $("#snd").setAttribute("aria-checked", on); if (on) { unsay("sound"); unsay("mode"); }
+  if (on && auto && port && !navigator.userActivation?.hasBeenActive) say("sound", "Click anywhere once. The browser allows sound only after a click.");
+}
+document.addEventListener("pointerdown", () => { if (synth.on) { synth.start(); if (told === "sound") unsay("sound"); } }, true);
+
+/* ---- drawing: the instrument at the bottom ---- */
+const WHITE = [0, 2, 4, 5, 7, 9, 11], CODES = { KeyA: 60, KeyW: 61, KeyS: 62, KeyE: 63, KeyD: 64, KeyF: 65, KeyT: 66, KeyG: 67, KeyY: 68, KeyH: 69, KeyU: 70, KeyJ: 71, KeyK: 72, KeyO: 73, KeyL: 74, KeyP: 75, Semicolon: 76 };
+const PADKEY = { Digit1: 44, Digit2: 45, Digit3: 46, Digit4: 47, Digit5: 36, Digit6: 37, Digit7: 38, Digit8: 39, KeyV: 48, KeyB: 49, KeyN: 50, KeyM: 51 };
+const PADNAME = { 44: "DIM", 45: "MIN", 46: "MAJ", 47: "SUS", 36: "6", 37: "m7", 38: "M7", 39: "9", 48: "kick", 49: "snare", 50: "clap", 51: "hat", 40: "open", 41: "tom", 42: "rim", 43: "bell" };
+const PADWORD = { 44: "tense", 45: "dark", 46: "bright", 47: "open", 36: "friendly", 37: "restless", 38: "dreamy", 39: "airy" };
+const PADFIELD = { 44: "dim", 45: "min", 46: "maj", 47: "sus", 36: "six", 37: "dom", 38: "soft", 39: "nine" };
+const codeOf = Object.fromEntries(Object.entries(CODES).map(([c, n]) => [n, c]));
+function makeKeys(box, letters) {
+  const map = {}; let w = 0;
+  for (let n = 48; n <= 84; n++) {
+    const white = WHITE.includes(n % 12), k = el("div", "k " + (white ? "w" : "b"), box); k.dataset.n = n;
+    k.style.left = white ? `calc(${w * 100 / 22}% + 1.5px)` : `${w * 100 / 22 - 1.375}%`; if (white) w++;
+    if (letters && codeOf[n]) k.append(el("em", "", null, ""));
+    map[n] = { k, t: k.appendChild(document.createElement("span")) };
+  }
+  const drag = new Map();
+  const at = e => { const x = document.elementFromPoint(e.clientX, e.clientY)?.closest(".k"); return x && box.contains(x) ? +x.dataset.n : null; };
+  const force = e => { const r = map[at(e)]?.k.getBoundingClientRect(); return r ? Math.round(64 + 50 * Math.min(1, (e.clientY - r.top) / r.height)) : 90; };
+  box.addEventListener("pointerdown", e => {
+    if (e.button) return; const n = at(e); if (n === null) return; e.preventDefault(); clicked();
+    if (sticky()) { player.keys.includes(n) ? player.keyUp(n) : player.keyDown(n, force(e)); return; }
+    drag.set(e.pointerId, n); player.keyDown(n, force(e)); try { box.setPointerCapture(e.pointerId); } catch { }
+  });
+  box.addEventListener("pointermove", e => { if (!drag.has(e.pointerId)) return; const n = at(e), o = drag.get(e.pointerId); if (n !== null && n !== o) { player.keyDown(n, force(e)); player.keyUp(o); drag.set(e.pointerId, n); } });
+  const up = e => { if (drag.has(e.pointerId)) { player.tapUp(drag.get(e.pointerId)); drag.delete(e.pointerId); } };
+  box.addEventListener("pointerup", up); box.addEventListener("pointercancel", up); box.addEventListener("lostpointercapture", up);
+  return map;
+}
+function clicked() { if (!synth.on && !clicked.once) { clicked.once = true; say("sound", "The sound from this computer is off, so clicks are silent.", ["Turn on", () => setSound(true)]); } }
+const sticky = () => view === "learn" ? !!(step().hand || step().hands || step().ownHand) : view === "play" && keepKeys;
+function clickPad(p) {
+  clicked();
+  if (!CHORD_PADS.includes(p)) { player.padDown(p); setTimeout(() => player.padUp(p), 120); return; }
+  if (player.pads.includes(p)) { player.padUp(p); return; }
+  const group = TOP_PADS.includes(p) ? TOP_PADS : p === 39 ? [] : [36, 37, 38];
+  for (const o of player.pads.slice()) if (group.includes(o)) player.padUp(o);
+  player.padDown(p);
+}
+const padBtn = {}, padBox = $("#pads");
+for (const row of [[44, 45, 46, 47, 0, 48, 49, 50, 51], [36, 37, 38, 39, 0, 40, 41, 42, 43]]) for (const p of row) {
+  if (!p) { el("i", "", padBox); continue; }
+  const b = el("button", "pad" + (PADFIELD[p] ? "" : " drum"), padBox, PADNAME[p]); if (PADWORD[p]) el("small", "", b, PADWORD[p]);
+  if (PADFIELD[p]) { b.style.setProperty("--c", FIELD[PADFIELD[p]][0]); b.style.setProperty("--t", INK[FIELD[PADFIELD[p]][1]]); b.setAttribute("aria-pressed", "false"); }
+  b.addEventListener("pointerdown", e => { if (e.button) return; e.preventDefault(); clickPad(p); });
+  b.addEventListener("click", e => { if (e.detail === 0) clickPad(p); }); padBtn[p] = b;
+}
+const keyEl = makeKeys($("#keys"), true);
+
+function html(chord) {
+  const ac = s => s.replace(/[\u266d\u266f]/g, x => `<span class="ac">${x}</span>`);
+  if (chord.kind !== "chord") return `<span class="nm">${ac(chord.name)}</span>`;
+  return `<span class="nm">${ac(chord.rootName)}${Q[chord.q].name ? `<span class="q">${ac(Q[chord.q].name)}</span>` : ""}${chord.over ? `<span class="ov">${chord.q === "69" ? " over " : "/"}${ac(chord.over)}</span>` : ""}</span>`;
+}
+const spoken = s => s.replace(/\u266d/g, " flat").replace(/\u266f/g, " sharp");
+const nameIn = (n, c) => c && c.kind === "chord" && c.pcs.includes(mod12(n)) ? noteInChord(mod12(n), c.root, Q[c.q]) : plainNote(n);
+function wordsFor(c) {
+  if (!c) return "";
+  if (c.kind === "one") return "One note. Press a chord pad, or add two more keys.";
+  if (c.kind === "two") return `Two notes, ${INTERVAL_WORDS[c.iv]} apart. A third note makes a chord.`;
+  if (c.kind === "many") return "This mix has no common name. If you like it, it is right.";
+  return Q[c.q].words;
+}
+const list = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+function moveText(m, a, b) {
+  const s = [];
+  if (m.stay.length) s.push(`${list(m.stay.map(n => nameIn(n, b)))} ${m.stay.length > 1 ? "stay" : "stays"}.`);
+  for (const [x, y] of m.moves) s.push(`${nameIn(x, a)} ${y > x ? "rises" : "falls"} to ${nameIn(y, b)}.`);
+  if (m.fresh.length) s.push(`${list(m.fresh.map(n => nameIn(n, b)))} ${m.fresh.length > 1 ? "are" : "is"} new.`);
+  if (m.gone.length) s.push(`${list(m.gone.map(n => nameIn(n, a)))} ${m.gone.length > 1 ? "leave" : "leaves"}.`);
+  return s.join(" ");
+}
+let lastBig = "", lastMoves = null, lastHist = "";
+function drawBig(box, c, live, withWords) {
+  const key = c ? c.kind + c.name : "";
+  if (box.dataset.k !== key) {
+    box.dataset.k = key; box.innerHTML = c ? html(c) : `<span class="nm">${box.dataset.empty}</span>`; const p = el("p", "", box, c ? wordsFor(c) : box.dataset.hint); if (withWords) p.id = "words";
+    const n = c ? c.name.replace(/[\u266d\u266f]/g, "").length : 0;
+    box.className = !c || c.kind === "many" ? "rest" : c.kind === "two" ? "long" : n > 5 ? "long" : "";
+  }
+  box.classList.toggle("done", !live && !!c);
+}
+function drawField(c) {
+  const f = view === "controls" || !c || c.kind !== "chord" ? FIELD.none : FIELD[Q[c.q].field];
+  document.body.style.setProperty("--field", f[0]); document.body.classList.toggle("lite", !!f[1]);
+}
+function drawSide(c) {
+  const h = reader.history, last = h[h.length - 1], prev = h[h.length - 2], s = $("#side");
+  const isLast = last && c && sameChord(last.chord, c), m = isLast && prev ? voiceMoves(prev.notes, last.notes) : null;
+  const key = c && c.kind === "chord" ? c.name + JSON.stringify(m) : ""; if (s.dataset.k === key) return; s.dataset.k = key; s.textContent = ""; lastMoves = m;
+  if (key) {
+    const nn = el("div", "nn", s); c.noteNames.forEach((n, i) => { const b = el("b", i ? "" : "r", nn); b.innerHTML = n.replace(/[\u266d\u266f]/g, x => `<span class="ac">${x}</span>`); });
+    if (m) el("p", "", s, moveText(m, prev.chord, last.chord)); else if (!prev) el("p", "", s, "Play a second chord. Then you see which notes stay and which ones move.");
+    if (c.rootName.includes(FLAT)) el("p", "aka", s, `The screen of the keyboard writes ${SHARP_NAMES[c.root]} for ${c.rootName}.`);
+  }
+  drawArcs(m);
+}
+function drawArcs(m) {
+  const g = $("#arcs"), box = $("#keys"), W = box.clientWidth; g.textContent = ""; g.setAttribute("viewBox", `0 0 ${W} 32`); if (!m || view === "controls") return;
+  const x = n => { const k = keyEl[n]?.k; return k ? k.offsetLeft + k.offsetWidth / 2 : null; }, ns = "http://www.w3.org/2000/svg";
+  const put = (t, a) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); g.append(e); };
+  for (const n of m.stay) { const c = x(n); if (c !== null) put("circle", { cx: c, cy: 25, r: 5 }); }
+  for (const [a, b] of m.moves) { const p = x(a), q = x(b); if (p === null || q === null) continue; const h = Math.max(2, 20 - Math.abs(q - p) * .12), d = q > p ? 1 : -1; put("path", { d: `M${p} 28Q${(p + q) / 2} ${h - 10} ${q - d * 3} 22` }); put("path", { class: "h", d: `M${q} 31l${-d * 11} -4l${d * 7} -8z` }); }
+}
+function drawHist() {
+  const h = reader.history, key = h.map(e => e.chord.name).join("|"); if (key === lastHist && $("#hist").childElementCount) return; lastHist = key; const b = $("#hist"); b.textContent = "";
+  h.forEach(e => { const k = el("button", "", b); k.innerHTML = html(e.chord); const f = FIELD[Q[e.chord.q].field]; k.style.setProperty("--c", f[0]); k.style.setProperty("--t", INK[f[1]]); k.setAttribute("aria-label", "Hear " + spoken(e.chord.name) + " again"); k.onclick = () => { clicked(); replay(e); }; });
+  for (let i = h.length; i < 8; i++) el("span", "", b); if (!h.length) { b.textContent = ""; el("p", "", b, "Your last eight chords stay here. Click one to hear it again."); for (let i = 0; i < 5; i++) el("span", "", b); }
+}
+let replayEnd = null;
+function replay(e, ms = 1500) {
+  if (replayEnd) replayEnd(); letGo(); reader.quiet = true; reader.newEpisode(clock());
+  for (const n of e.notes) hear([0x90, n, 84], true); if (e.bass !== undefined) hear([0x91, e.bass, 84], true);
+  const stop = () => { clearTimeout(t); replayEnd = null; for (const n of e.notes) hear([0x80, n, 0], true); if (e.bass !== undefined) hear([0x81, e.bass, 0], true); paint(); reader.quiet = false; }, t = setTimeout(stop, ms); replayEnd = stop;
+}
+
+let targets = { keys: [], pads: [], names: {} };
+function drawKeys(map, o) {
+  const c = o.chord && o.chord.kind === "chord" ? o.chord : null, on = new Set(o.notes);
+  for (const n in map) {
+    const i = +n, { k, t } = map[n], s = o.live && on.has(i), p = o.keys.has(i), w = map === keyEl && targets.keys.includes(i), r = s && c && mod12(i) === c.root;
+    const cls = "k " + (WHITE.includes(i % 12) ? "w" : "b") + (s ? " s" : "") + (r ? " r" : "") + (p ? " p" : "") + (w ? " want" : "");
+    if (k.className !== cls) k.className = cls;
+    const x = s || p ? nameIn(i, c) : w ? targets.names[i] || plainNote(i) : i % 12 === 0 ? "C" : ""; if (t.textContent !== x) { t.textContent = x; }
+    t.style.opacity = s || p || w ? 1 : .5;
+  }
+}
+function drawPads(o) { for (const p in padBtn) { const b = padBtn[p], on = o.pads.has(+p); b.classList.toggle("on", on); if (PADFIELD[p]) b.setAttribute("aria-pressed", on); b.classList.toggle("want", (targets.pads.includes(+p) || (+p === 43 && done && !!port && view === "learn")) && !on); } }
+function drawHelp() {
+  const h = $("#help"); let t;
+  if (view === "learn" && sticky()) t = port ? "With the mouse, click the marked keys one by one. They stay down." : "Click the marked keys one by one. They stay down. Click again to let go.";
+  else if (view === "learn") t = "With the mouse, click the pad first and then the key.";
+  else t = port ? "Press Escape to clear a note that hangs." : "Click a pad, then a key. Or type: 1 to 8 are pads, letters are keys.";
+  h.textContent = t; $("#keep").hidden = view !== "play";
+  for (const n in codeOf) { const e = keyEl[n]?.k.querySelector("em"); if (e) e.textContent = port ? "" : (layoutNames[codeOf[n]] || (codeOf[n] === "Semicolon" ? ";" : codeOf[n].slice(3))); }
+}
+
+/* ---- Learn ---- */
+let lesson = Math.min(7, store.get("lesson", 0)), stepNo = 0, progress = 0, done = false, wasMatch = "", nearly = false, own = [];
+const step = () => LESSONS[lesson].steps[stepNo], seen = new Set(store.get("seen", []));
+/* With the mouse, keys that the next chord shares stay down, as fingers would. */
+const shares = k => !!k && !player.pads.length && k.filter(n => player.keys.includes(n)).length >= 2;
+function openStep(l, s) {
+  const to = LESSONS[l].steps[s], keep = l === lesson && s === stepNo + 1 && shares(to.hands ? to.hands[0] : to.hand);
+  if (!s && !state.live) reader.shown = null;
+  if (l !== lesson) own = l === 7 ? own : []; lesson = l; stepNo = s; progress = 0; done = false; nearly = false; wasMatch = "stale"; if (!keep) letGo(); store.set("lesson", l); seen.add(l); store.set("seen", [...seen]);
+  if (step().collect) own = []; drawLearn(); aim(); drawHelp(); wake();
+}
+const chips = () => { const s = step(); if (s.labels) return s.labels; if (s.seq && s.seq.length > 1) return s.seq.map(([r, q]) => makeChord(r, q)); if (s.collect || s.own) return [0, 1, 2, 3].map(i => own[i] ? own[i].chord : ""); return null; };
+function drawLearn() {
+  const L = LESSONS[lesson], s = step(), ix = $("#index");
+  if (!ix.childElementCount) LESSONS.forEach((x, i) => { const b = el("button", "", ix, x.title); b.dataset.n = i + 1; b.onclick = () => openStep(i, 0); });
+  [...ix.children].forEach((b, i) => { b.setAttribute("aria-current", i === lesson); b.classList.toggle("seen", seen.has(i)); });
+  $("#sheet h2").textContent = L.title; $("#sheet .ear").textContent = L.ear; $("#say").textContent = s.say;
+  const a = $("#after"); a.textContent = ""; if (done) { el("b", "", a, "There it is. "); a.append(s.after); } else if (nearly) a.textContent = "These are the right notes. Now try the marked keys, so that your hand moves less.";
+  const cs = chips(), cb = $("#sheet .chips"); cb.hidden = !cs; cb.textContent = "";
+  if (cs) cs.forEach((c, i) => {
+    const ok = i < progress || done || (s.collect && !!own[i]), e = el(s.own && own[i] ? "button" : "span", ok ? "d" : i === progress ? "n" : "", cb); if (typeof c === "object") { e.innerHTML = html(c); if (ok) { const f = FIELD[Q[c.q].field]; e.style.setProperty("--c", f[0]); e.style.setProperty("--t", INK[f[1]]); } } else e.innerHTML = c ? `<span class="nm">${c.replace(/ /g, "&ensp;")}</span>` : "&ensp;";
+    if (s.own && own[i]) e.onclick = () => { clicked(); replay(own[i]); };
+  });
+  const last = stepNo === L.steps.length - 1, go = $("#next"); go.textContent = done ? (last ? (lesson < 7 ? "Next lesson" : "Play freely") : "Next step") : "Skip this step"; go.classList.toggle("quiet", !done);
+  $("#turn").hidden = !port; $("#back").hidden = !stepNo; const ex = $("#extra"); ex.hidden = !(lesson === 7); ex.textContent = s.own ? (tune ? "Stop my four chords" : "Hear my four chords") : beat ? "Stop the rhythm" : "Start the rhythm";
+  if (s.own && own.length < 4) ex.hidden = true;
+  const st = $("#sheet .steps"); st.textContent = ""; L.steps.forEach((_, i) => el("i", (i < stepNo || (i === stepNo && done) ? "d" : "") + (i === stepNo ? " c" : ""), st)); st.setAttribute("aria-label", `Step ${stepNo + 1} of ${L.steps.length}`);
+}
+function aim() {                                       /* which keys and pads are marked */
+  targets = { keys: [], pads: [], names: {} }; if (view !== "learn") return;
+  const s = step(), P = { maj: MAJ, min: MIN, sus4: SUS };
+  if (s.ownHand) { const e = own[0] || { chord: makeChord(0, "maj") }; const v = voicing(60 + (e.chord.root > 6 ? e.chord.root - 12 : e.chord.root), e.chord.q).notes; targets.keys = v; v.forEach(n => targets.names[n] = nameIn(n, e.chord)); s.hand = v; return; }
+  if (done && !s.seq) { targets.keys = s.hands ? s.hands[s.hands.length - 1] : s.hand || s.keys || []; targets.names = s.names || {}; targets.pads = s.pads || []; return; }
+  if (s.hands) targets.keys = s.hands[Math.min(progress, s.hands.length - 1)];
+  else if (s.hand) targets.keys = s.hand;
+  else if (s.seq && !done) { const [r, q] = s.seq[Math.min(progress, s.seq.length - 1)]; targets.keys = s.keys.filter(k => mod12(k) === r); targets.pads = [P[q]]; }
+  else { targets.keys = done ? [] : s.keys || []; targets.pads = done ? [] : s.pads || []; }
+  targets.names = s.names || {};
+}
+const isShape = (a, b) => a.length === b.length && (a[0] - b[0]) % 12 === 0 && a.every((n, i) => n - a[0] === b[i] - b[0]);
+const isNotes = (a, b) => { const x = new Set(a.map(mod12)), y = new Set(b.map(mod12)); return x.size === y.size && [...x].every(p => y.has(p)); };
+function check(o) {
+  if (done) return; const s = step(), c = o.live && o.chord.kind === "chord" ? o.chord : null; let hit = false, id = "";
+  if (s.rhythm) { if (beat || clock() - rhythmSeen < 1500) finish(); return; }
+  if (s.hand || s.hands) {
+    const want = s.hands ? s.hands[progress] : s.hand, h = o.handKeys; id = h.join();
+    if (h.length && isNotes(h, want)) { const strict = lesson === 6; if (!strict || isShape(h, want)) hit = true; else if (!nearly) { nearly = true; drawLearn(); } } else if (nearly && !h.length) { nearly = false; drawLearn(); }
+  } else if (c) {
+    id = c.root + c.q + reader.epStart;
+    if (s.chord) hit = c.root === s.chord[0] && c.q === s.chord[1];
+    else if (s.seq) hit = c.root === s.seq[progress][0] && c.q === s.seq[progress][1];
+    else if (s.collect) { if (id !== wasMatch && clock() - reader.shownAt > 160 && !own.some(x => x.id === id)) { own.push({ id, chord: c, notes: o.notes.slice(), bass: o.bass }); wasMatch = id; if (own.length === 4) finish(); else drawLearn(); } return; }
+    else if (s.own && own.length === 4 && !tune) hit = c.name === own[progress].chord.name;
+  }
+  if (!id) { wasMatch = ""; return; }
+  if (!hit || id === wasMatch) return; wasMatch = id;
+  const n = s.hands ? s.hands.length : s.seq ? s.seq.length : s.own ? 4 : 1; progress++; nearly = false;
+  if (progress >= n) finish(); else { if (sticky()) { clearTimeout(check.t); const at = progress; check.t = setTimeout(() => { if (progress === at && player.keys.length && !shares(s.hands && s.hands[at])) letGo(); }, 900); } drawLearn(); aim(); }
+}
+function finish() { done = true; progress = 9; drawLearn(); aim(); wake(); }
+function next() { if (stepNo < LESSONS[lesson].steps.length - 1) openStep(lesson, stepNo + 1); else if (lesson < 7) openStep(lesson + 1, 0); else show("play"); }
+
+/* ---- a small rhythm and the player's own four chords, from the computer ---- */
+let beat = null, tune = null;
+const PAT = [[36, 42], [], [42], [], [38, 42], [], [42], [36], [36, 42], [], [42], [], [38, 42], [], [42, 37], []], BPM = 88;
+function startBeat() {
+  if (!synth.on) setSound(true); synth.start(); if (beat || !synth.ctx) return;
+  beat = { i: 0, at: synth.ctx.currentTime + .12, id: setInterval(() => {
+    while (beat && beat.at < synth.ctx.currentTime + .15) {
+      const s = beat.i % 16; for (const d of PAT[s]) synth.drum(d, d === 42 ? 46 : d === 37 ? 40 : 88, beat.at);
+      if (s === 0 && tune) { const e = own[tune.i++ % 4], wait = (beat.at - synth.ctx.currentTime) * 1000; setTimeout(() => tune && replay(e, 60000 / BPM * 3.7), Math.max(0, wait)); }
+      beat.i++; beat.at += 15 / BPM;
+    }
+  }, 40) };
+}
+function stopBeat() { if (beat) clearInterval(beat.id); beat = null; tune = null; }
+$("#extra").onclick = () => {
+  if (step().own) { if (tune) { tune = null; if (replayEnd) replayEnd(); } else { tune = { i: 0 }; if (beat) { stopBeat(); tune = { i: 0 }; } startBeat(); } }
+  else beat ? stopBeat() : startBeat(); drawLearn(); wake();
+};
+$("#next").onclick = next; $("#back").onclick = () => openStep(lesson, stepNo - 1);
+
+/* ---- Controls ---- */
+const ctl = {}, angle = {}; let selected = null, panelKeys = null;
+function buildPanel() {
+  const P = $("#panel"), X = v => v / 1262 * 100 + "%", Y = v => v / 545 * 100 + "%";
+  const put = (id, cls, x, y, w, h, text) => { const e = el(id ? "button" : "div", cls, P); Object.assign(e.style, { left: X(x), top: Y(y), width: X(w), height: h === "sq" ? "auto" : Y(h) }); if (h === "sq") e.style.aspectRatio = "1"; if (text) e.innerHTML = text; if (id) { ctl[id] = e; e.setAttribute("aria-label", TELL[id][0]); e.addEventListener("click", () => { tell(id); flash(id); }); } return e; };
+  put("pitch", "c whl", 24, 24, 40, 172); put("mod", "c whl", 80, 24, 40, 172); put(0, "lab", 14, 202, 60, 20, "PITCH"); put(0, "lab", 70, 202, 60, 20, "MOD"); ctl.pitch.style.setProperty("--v", .5);
+  put("pedal", "c", 24, 322, 96, 44, "Pedal"); put("screen", "scr", 148, 20, 172, 176);
+  [["b102", "KNOB<br>BANK"], ["b103", "FADER<br>BANK"], ["b104", "&lt;"], ["b105", "&gt;"], ["b106", "OCTAVE<br>-"], ["b107", "OCTAVE<br>+"]].forEach(([id, t], i) => put(id, "c", 160 + i % 2 * 76, 210 + (i >> 1) * 56, 70, 46, t));
+  for (let i = 0; i < 8; i++) { put(0, "lab", 344 + i * 68, 18, 60, 20, "K" + (i + 1)); put("k" + (i + 1), "c knob", 349 + i * 68, 46, 50, "sq"); }
+  [44, 45, 46, 47, 48, 49, 50, 51, 36, 37, 38, 39, 40, 41, 42, 43].forEach((p, i) => { const e = put("p" + p, "c", 344 + i % 8 * 68, 140 + (i >> 3) * 72, 62, 62, PADNAME[p]); e.style.fontSize = "17px"; e.addEventListener("click", () => { if (!PADFIELD[p]) clickPad(p); }); });
+  put(0, "lab", 344, 288, 266, 20, "chord pads"); put(0, "lab", 616, 288, 266, 20, "drum pads");
+  for (let i = 0; i < 4; i++) { put("f" + (i + 1), "c fad dunno", 928 + i * 82, 24, 34, 190); put(0, "lab", 910 + i * 82, 220, 70, 20, ["Fader 1", "Fader 2", "Fader 3", "Fader 4"][i]); }
+  [["b108", "ARP"], ["b109", "NOTE<br>REPEAT"], ["b110", "SCALE"], ["b111", "CHORD"], ["b112", "GLOBE"], ["b113", "BT"], ["b114", "PATCH"], ["b115", "PARA"], ["b116", "FX"], ["b117", "SEQ"], ["b118", "SEQ<br>PLAY"], ["b119", "SEQ<br>REC"]].forEach(([id, t], i) => put(id, "c", 902 + i % 6 * 58, 264 + (i / 6 | 0) * 54, 54, 46, t));
+  const k = el("div", "keys", P); Object.assign(k.style, { left: X(18), right: X(18), top: Y(388), bottom: Y(14) }); k.addEventListener("pointerdown", () => tell("keys")); ctl.keys = k; panelKeys = makeKeys(k, false);
+}
+function tell(id) { const t = TELL[id]; if (!t) return; if (selected) ctl[selected]?.classList.remove("sel"); selected = id; ctl[id]?.classList.add("sel"); const b = $("#tell"); b.textContent = ""; el("h2", "", b, t[0]); const d = el("div", "", b); el("p", "", d, t[1]); if (t[2]) el("p", "", d, t[2]); }
+const timers = {};
+function flash(id, ms = 260) { const e = ctl[id]; if (!e || id === "keys") return; e.classList.add("lit"); clearTimeout(timers[id]); timers[id] = setTimeout(() => e.classList.remove("lit"), ms); }
+function touch(id, c) {
+  const e = ctl[id]; if (!e) return;
+  if (c.v !== undefined) e.classList.remove("dunno"), e.style.setProperty("--v", c.v);
+  if (c.turn) { angle[id] = (angle[id] || 0) + c.turn * 15; e.style.setProperty("--a", angle[id] + "deg"); } else if (c.pos != null) e.style.setProperty("--a", (c.pos - 64) * 2.1 + "deg");
+  if (c.silent) { if (!c.on) e.classList.remove("lit"); return; }
+  if (c.on === 1) { clearTimeout(timers[id]); e.classList.add("lit"); } else if (c.on === 0) { e.classList.remove("lit"); return; } else flash(id, 700);
+  if (view === "controls" && !(id === "keys" && selected && selected[0] === "p" && reader.held().length)) tell(id);
+}
+
+/* ---- views and the clock ---- */
+function show(v) {
+  view = v; letGo(); for (const x of ["play", "learn", "controls"]) $("#tab-" + x).setAttribute("aria-selected", x === v);
+  $("#play").hidden = v !== "play"; $("#learn").hidden = v !== "learn"; $("#ctl").hidden = v !== "controls"; $("#inst").hidden = v === "controls";
+  if (v !== "learn") { stopBeat(); if (replayEnd) replayEnd(); } if (v === "learn") openStep(lesson, stepNo); aim(); drawHelp(); $("#side").dataset.k = "?"; wake();
+}
+function paint() {
+  const o = state = reader.read(); const c = o.chord; drawField(c);
+  if (view === "controls") { drawKeys(panelKeys, o); const s = ctl.screen, k = c ? c.name : ""; if (s.dataset.k !== k) { s.dataset.k = k; s.innerHTML = c && c.kind === "chord" ? html(c) : ""; } return; }
+  drawKeys(keyEl, o); drawPads(o); $("#bassn").textContent = o.bass !== undefined && o.live ? "Bass: " + nameIn(o.bass, c) : "";
+  if (view === "play") { drawBig($("#big"), c, o.live, true); drawSide(c); drawHist(); } else { drawBig($("#hear"), c, o.live); drawSide(c); check(o); }
+  $("#arcs").style.opacity = view === "play" || o.live ? 1 : 0;
+}
+let due = 0;
+function wake() { if (!due) due = setTimeout(() => { due = 0; paint(); }, 9); }      /* a chord arrives as several messages within a few milliseconds */
+setInterval(paint, 120);
+
+const typed = new Map();
+addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target.matches?.("input")) return;
+  if (e.key === "Escape") { stopBeat(); if (replayEnd) replayEnd(); letGo(); reader.reset(); synth.silence(); if (view === "learn") drawLearn(); wake(); return; }
+  if (e.key === "Enter" && view === "learn" && !e.target.matches?.("button")) { next(); return; }
+  const n = CODES[e.code], p = PADKEY[e.code]; if (n === undefined && p === undefined) return; e.preventDefault(); if (e.repeat || typed.has(e.code)) return; synth.on && synth.start(); clicked();
+  if (n !== undefined) { if (/^\p{L}$|^;$/u.test(e.key)) { const k = e.key.toUpperCase(); if (layoutNames[e.code] !== k) { layoutNames[e.code] = k; drawHelp(); } } typed.set(e.code, n); if (sticky() && player.keys.includes(n)) { player.keyUp(n); return; } player.keyDown(n, 92); }
+  else { typed.set(e.code, p); if (!typed.pads) { typed.pads = true; for (const x of player.pads.slice()) player.padUp(x); } player.padDown(p); }
+});
+addEventListener("keyup", e => { if (!typed.has(e.code)) return; const n = typed.get(e.code); typed.delete(e.code); if (CODES[e.code] !== undefined) { if (!sticky()) player.tapUp(n); } else { player.padUp(n); if (![...typed.keys()].some(c => PADKEY[c])) typed.pads = false; } });
+addEventListener("blur", () => { typed.clear(); typed.pads = false; letGo(); });
+addEventListener("resize", () => { $("#side").dataset.k = "?"; wake(); });
+
+$("#snd").onclick = () => setSound(!synth.on); $("#conn").onclick = () => connect(); $("#vol").value = synth.level = store.get("volume", .7); $("#vol").oninput = e => { synth.volume(+e.target.value); store.set("volume", synth.level); };
+$("#keep").onclick = () => { keepKeys = !keepKeys; $("#keep").setAttribute("aria-checked", keepKeys); if (!keepKeys) letGo(); };
+for (const x of ["play", "learn", "controls"]) $("#tab-" + x).onclick = () => show(x);
+buildPanel(); synth.start(); setSound(true, true); showPort(); show("play");
+navigator.keyboard?.getLayoutMap?.().then(m => { for (const c in CODES) { const k = m.get(c); if (k) layoutNames[c] = k.toUpperCase(); } drawHelp(); }).catch(() => {});
+if (navigator.requestMIDIAccess) navigator.permissions?.query({ name: "midi" }).then(p => { if (p.state === "granted") connect(true); }).catch(() => {});
+</script>
+</body>
+</html>

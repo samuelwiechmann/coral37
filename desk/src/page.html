@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play Coral37</title>
+<meta name="description" content="Coral37 for the M-VAVE SMK-37 Pro, played in the browser: with the mouse, the computer's keys or a MIDI keyboard.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232a2321'/%3E%3Crect x='6' y='6' width='9' height='9' rx='2' fill='%23f0b84c'/%3E%3Crect x='17' y='6' width='9' height='9' rx='2' fill='%23b4e34b'/%3E%3Crect x='6' y='17' width='9' height='9' rx='2' fill='%23e8552f'/%3E%3Crect x='17' y='17' width='9' height='9' rx='2' fill='%23efe5d6'/%3E%3C/svg%3E">
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header><h1>Coral37</h1><div class="r"><button class="line" id="port">Connect the keyboard</button><button class="line" id="teach" hidden>Set up the pads and knobs</button><button class="line" id="learn" aria-expanded="false" aria-controls="card">Learn</button><button class="line" id="music">Your music</button><button class="line" id="late">Measure the delay</button></div></header>
+<div id="note" role="status" hidden><span></span><button>Close</button></div>
+<section id="card" aria-label="Learn" hidden>
+<div id="menu"><h2>What do you want to learn?</h2><div class="courses"></div><a class="course" href="../teach/index.html"><b>Chords by feel</b><small>another page</small></a><button class="line" id="mClose">Close</button></div>
+<div id="step"><p id="where37"><b></b><span></span></p><p id="say37" role="status" aria-live="polite" aria-atomic="true"></p><div class="acts"><button class="line" id="sBack">Back</button><button class="line" id="sSkip">Skip</button><button class="line" id="sClose">Close</button></div></div>
+</section>
+<main><div id="panel" aria-label="The keyboard"></div></main>
+<dialog id="start"><h2>Play Coral37 on this computer</h2><p>This page runs the whole program of the keyboard. You can play it with the mouse or with the letters on your computer keyboard.</p>
+<p>Do you have an SMK-37? Then play the page with it. This is made for the firmware that came with the keyboard, and also for Coral37.</p>
+<ol><li>Connect the headphones or the speaker to the computer.</li><li>Connect the keyboard with the USB cable, and switch it on.</li><li>Click <b>Start</b>. Allow MIDI if the browser asks.</li></ol><div class="row"><button class="go" id="go">Start</button><button class="go" id="first">Start with the first steps</button></div></dialog>
+<dialog id="tap"><h2 id="th"></h2><div id="tb"></div><div id="dots" aria-hidden="true"></div><div class="row"><button class="go" id="t1"></button><button class="go" id="t2"></button></div></dialog>
+<dialog id="tunes"><h2>Your music</h2>
+<fieldset id="where"><legend>Which music?</legend><label><input type="radio" name="w" value="kb"> on the keyboard</label><label><input type="radio" name="w" value="pg"> in this page</label></fieldset>
+<p>A music file holds the patterns A to H, the song and your own sounds.</p><div class="row"><button class="go plain" id="mSave">Save to a file</button><button class="go plain" id="mOpen">Open a file</button></div>
+<p class="gap">A sound file holds what you hear in this page. You can send it to a phone.</p><div class="row"><button class="go plain" id="mRec">Record the sound</button></div>
+<p id="mSay" role="status"></p><div class="row"><button class="go" id="mShut">Close</button></div><input type="file" id="mFile" accept=".json" hidden></dialog>
+<script>/*LINK*/
+/*TWIN*/</script>
+<script>/*MUSIC*/</script>
+<script>/*LEARN*/</script>
+<script>/*DATA*/</script>
+<script>/*APP*/</script>
+</body>
+</html>
