@@ -1,0 +1,58 @@
+<section class="hero">
+<h1>Pad halten.<br>Taste drücken.<br>Fertig ist der Akkord.</h1>
+<p>Coral37 ist eine kostenlose Firmware für das M-VAVE SMK-37 Pro. Ich wollte das Keyboard einschalten und spielen, ohne dass ein Menü im Weg ist. Deshalb liegen Akkorde, Schlagzeug und Effekte direkt unter deinen Händen, und der Bildschirm zeigt dir, was du spielst.</p>
+<p class="small">Die Browser-Version braucht Chrome oder Edge auf einem Computer. Das Keyboard brauchst du dafür nicht. Ihre Texte sind auf Englisch.</p>
+<p class="acts"><a class="go" href="../play/">Im Browser spielen</a><a class="go second" href="#get">Firmware holen</a></p>
+<a class="shot" href="../play/"><img src="../images/page-0.14.5.png" width="1443" height="759" alt="Coral37 im Browser: Das Pad MIN ist gehalten und die Taste D gedrückt. Der Bildschirm ist blau und zeigt den Akkord d-Moll und die letzten Töne in Notenschrift. Die Tasten haben die Farben der Tonleiter."></a>
+</section>
+
+<section class="what">
+<div><img src="../images/staff-0.14.5.png" width="240" height="240" alt="Der Akkord C auf Gelb mit seinen Tönen C, E und G. Links stehen die letzten Töne in Notenschrift"><h2>Sieh, was du spielst</h2><p>Halte MIN und drücke eine Taste. Du hörst einen Mollakkord, der Bildschirm wird blau, und die Töne erscheinen als Noten. Auch wenn du einen Akkord von Hand spielst, zeigt der Bildschirm seinen Namen.</p></div>
+<div><img src="../images/round-0.12.0.png" width="240" height="240" alt="Die Runde: acht Schritte im Kreis mit farbigen Tönen"><h2>Fang mit ein paar Tasten an</h2><p>Drücke SEQ REC, und acht Schritte laufen im Kreis. Jede Taste landet auf einem von fünf Tönen, die zusammenpassen. Drücke einfach irgendetwas, nimm Schlagzeug dazu und hör, was daraus wird. Auch kleine Kinder können mitspielen.</p></div>
+<div><img src="../images/seq-0.12.0.png" width="240" height="240" alt="Der Sequenzer mit einer farbigen Zeile für jeden Teil"><h2>Mach einen Song daraus</h2><p>Wenn dir die Runde gefällt, behalte sie als Muster und nimm noch mehr darüber auf. Kopiere dann das Muster, ändere die Kopie und spiele beide nacheinander.</p></div>
+</section>
+
+<section class="more">
+<h2>Was noch drinsteckt</h2>
+<ul>
+<li><strong>56 Klänge.</strong> Es gibt einen aufgenommenen Flügel, Blechbläser, Streicher und ein Vibraphon. Es gibt auch eine Katze und einen Hund, und mit beiden kannst du Melodien spielen.</li>
+<li><strong>Effekte auf den Fadern.</strong> Filter, Verzerrung, Phaser und Hall hast du beim Spielen immer zur Hand. Sind alle vier Fader unten, ist der Klang sauber.</li>
+<li><strong>Tonleitern, die du siehst.</strong> Drücke SCALE, und der Bildschirm zeigt, welche Tasten zur Tonleiter gehören. Jede andere Taste spielt den nächsten passenden Ton.</li>
+<li><strong>Ein einfacher Weg zurück.</strong> Das Keyboard startet so, wie du es verlassen hast. Wenn du dich verirrst, bringt PATCH das Klavier und die ersten Einstellungen zurück.</li>
+</ul>
+</section>
+
+<section class="more">
+<h2>Probiere es aus, bevor du etwas installierst</h2>
+<p>In der Browser-Version läuft die echte Firmware. Du kannst sie mit der Maus, mit der Computertastatur oder mit deinem SMK-37 am USB-Kabel spielen. Auf dem SMK-37 bleibt die ursprüngliche Firmware. <a href="browser/">Wie das funktioniert</a></p>
+<p>Ist Musik neu für dich? Klicke in der <a href="../play/">Browser-Version</a> auf <strong>Learn</strong>. Dort lernst du die Bedienelemente nacheinander kennen und kommst dann zu deinem ersten Song. Die Seite <a href="../learn/">Chords by feel</a> hat acht kurze Lektionen über Akkorde. Dafür brauchst du kein Keyboard. Beides ist auf Englisch.</p>
+</section>
+
+<section class="get" id="get">
+<h2>Firmware holen</h2>
+<div class="cols">
+<div>
+<p>Version {{ver}}, nur für das <strong>SMK-37 Pro</strong>. Diese Version habe ich am Computer getestet, aber noch nicht auf einem echten Keyboard. Frühere Versionen habe ich auf meinem gespielt.</p>
+<p class="acts"><a class="go" href="../files/{{pkg}}" download>Firmware herunterladen</a></p>
+<p class="small">{{pkg}}, {{kb}} KB. <a href="../files/SHA256SUMS">Prüfsummen</a>. <a href="../files/{{src}}">Vollständiger Quellcode</a>.</p>
+<p><label class="file">Wenn du möchtest, prüfe, ob der Download vollständig ist<input type="file" id="check" accept=".fwsc"></label></p>
+<p id="said" role="status"></p>
+</div>
+<ol class="path">
+<li><strong>Erstelle eine vollständige Sicherung.</strong> Sie ist dein Weg zurück zur ursprünglichen Firmware.</li>
+<li><strong>Installiere m-bootloader.</strong> Er gibt deinem Keyboard einen Rettungsknopf.</li>
+<li><strong>Installiere Coral37</strong> mit dem kostenlosen Programm M-Flasher.</li>
+<li><strong>Spiele.</strong></li>
+</ol>
+</div>
+<p class="acts"><a class="go second" href="install/">Installationsanleitung lesen</a></p>
+<div class="caution"><p><strong>Bevor du installierst:</strong> Coral37 ist ein Hobbyprojekt, und du nutzt es auf eigenes Risiko. Installiere es nicht auf einem SMK-37 Elite oder einem MKE-P37, weil es dort noch niemand ausprobiert hat. Beginne nicht ohne die vollständige Sicherung.</p></div>
+</section>
+<script>
+const sum = "{{sum}}", said = document.querySelector("#said");
+document.querySelector("#check").onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", await f.arrayBuffer()))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  said.className = h === sum ? "good" : "bad"; said.textContent = h === sum ? "Die Datei ist vollständig und richtig." : "Das ist nicht die Datei der Version {{ver}}, oder sie ist beschädigt. Lade sie noch einmal herunter.";
+};
+</script>
