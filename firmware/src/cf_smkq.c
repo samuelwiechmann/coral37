@@ -20,6 +20,15 @@ static sq_ink_t sq_row_ink(uint32_t r)           /* a row: SQ_CHORDS, SQ_BASS, S
     sq_ink_t k = {(uint8_t)SMK_ROW(r & 3u, 0), (uint8_t)SMK_ROW(r & 3u, 2)};
     return k;
 }
+/* a note's colour: that of the round and of the notes on the pads (cf_smkd.c smk_rd_col); a sharp: the note's below it */
+static sq_ink_t sq_note_ink(uint32_t note)
+{
+    static const uint8_t C[12][2] = {{SMK_DC(0), SMK_DD(0)}, {SMK_DC(0), SMK_DD(0)}, {SMK_FC(5), SMK_DD(0)}, {SMK_FC(5), SMK_DD(0)},
+                                     {SMK_DC(1), SMK_DD(1)}, {SMK_DC(5), SMK_DD(5)}, {SMK_DC(5), SMK_DD(5)}, {SMK_DC(4), SMK_DD(4)},
+                                     {SMK_DC(4), SMK_DD(4)}, {SMK_DC(2), SMK_DD(2)}, {SMK_DC(2), SMK_DD(2)}, {SMK_DC(6), SMK_DD(6)}};
+    sq_ink_t k = {C[note % 12u][0], C[note % 12u][1]};
+    return k;
+}
 static sq_ink_t sq_pat_ink(uint32_t pi)          /* a pattern A .. H */
 {
     sq_ink_t k = {(uint8_t)SMK_DC(pi & 7u), (uint8_t)SMK_DD(pi & 7u)};
@@ -30,27 +39,71 @@ static sq_ink_t sq_pat_ink(uint32_t pi)          /* a pattern A .. H */
 #define SQG_Y0 (Y_VIEW + 19)
 #define SQG_RH 15
 #define SQG_GND 13                               /* the ground: this far under a row's top */
+/* a row's height: with up to four bars only the bars that play are drawn, taller */
+static int sqg_rh(const sq_pat_t *p, uint32_t trk)
+{
+    uint32_t n = sq_tbars(p, trk);
+    return n < 4u ? 34 : n == 4u ? 26 : SQG_RH;
+}
+static int sqg_y(const sq_pat_t *p, uint32_t trk, uint32_t b)
+{
+    int rh = sqg_rh(p, trk);
+    return SQG_Y0 + ((int)b - (rh > SQG_RH ? (int)sq_ts(p, trk) : 0)) * rh;
+}
 
-/* a step w px wide whose middle is cx, in the row whose top is y; low: a small one (another drum than the one picked).
- * The harder it was played the taller it is (sq_tall, 0: as ever) */
-static uint8_t sq_tall;
+/* the rhythm machine's page: a hit, a block w px wide or less; cx its middle, y the row's top */
 static void sq_flower(int cx, int y, int w, int what, sq_ink_t k, int low)
 {
     int bw = w > 11 ? 9 : w > 5 ? w - 2 : w > 2 ? w - 1 : 1;
     (void)what;
-    if (low)
-        fb_rect(cx - 1, y + 9, 3, 3, sq_dim ? k.eye : k.ramp);
-    else
-        fb_rbox(cx - bw / 2, y + 12 - (sq_tall ? sq_tall : 10), bw, sq_tall ? sq_tall : 10, bw > 4, sq_dim ? k.eye : k.ramp);
+    (void)low;
+    fb_rbox(cx - bw / 2, y + 2, bw, 10, bw > 4, k.ramp);
 }
-/* a step that lasts: a bar from its start to its end */
-static void sq_runner(int x0, int x1, int gy, const int *cx, int n, sq_ink_t k, int ends)
+/* the flowers: a the colour, b its dark shade, e the eye, g green. A chord a bloom, a note of the bass a tulip, one of the
+ * layer a star; three sizes, by the room that the step has */
+static const char *const SQF[3][3][11] = {
+    {{"...aa.aa...", "..aaabaaa..", ".aaaabaaaa.", "aaabaaabaaa", "aaaabebaaaa", ".bbbeeebbb.", "aaaabebaaaa", "aaabaaabaaa",
+      ".aaaabaaaa.", "..aaabaaa..", "...aa.aa..."},
+     {".aa.aa.", "aaabaaa", "aabebaa", ".beeeb.", "aabebaa", "aaabaaa", ".aa.aa."},
+     {".a.a.", "aabaa", ".beb.", "aabaa", ".a.a."}},
+    {{"a...a...a", "aa.aaa.aa", "aaaabaaaa", "aaababaaa", "aaababaaa", ".aaabaaa.", "..aaaaa..", "....g....", "....g...."},
+     {"a..a..a", "aaabaaa", "aababaa", "aababaa", ".aabaa.", "..aaa..", "...g..."},
+     {"a.a.a", "aabaa", "aabaa", ".aaa.", "..g.."}},
+    {{"....a....", "...aaa...", "aa.aba.aa", ".aaabaaa.", "..abeba..", ".aaabaaa.", "aa.aba.aa", "...aaa...", "....a...."},
+     {"...a...", "a.aba.a", ".aabaa.", "abbebba", ".aabaa.", "a.aba.a", "...a..."},
+     {"..a..", ".aba.", "abeba", ".aba.", "..a.."}}};
+#define SQF_G (sq_dim ? FL_BG3 : SMK_DC(5))      /* (its green) */
+/* a flower on its stem: cx its middle, y its top, gy the ground; n: its size, 0 large .. 2 small; it sounds: white petals */
+static void sq_bloom(int cx, int y, int gy, uint32_t kind, uint32_t n, sq_ink_t k, uint8_t eye, int lit)
 {
-    (void)cx;
-    (void)n;
-    (void)ends;
-    if (x1 > x0)
-        fb_rect(x0, gy - 9, x1 - x0, 6, sq_dim ? k.eye : k.ramp);
+    const char *const *r = SQF[kind][n];
+    int w = str_len(r[0]), i, j;
+    if (gy > y + w)
+        fb_rect(cx, y + w, 1, gy - y - w, SQF_G);
+    if (gy - y - w >= 4)                         /* (a leaf) */
+        fb_rect(cx + 1, gy - 3, 2, 1, SQF_G), fb_pset(cx + 3, gy - 4, SQF_G);
+    for (j = 0; j < w; j++)
+        for (i = 0; i < w; i++) {
+            char c = r[j][i];
+            if (c != '.')
+                fb_pset(cx - w / 2 + i, y + j, c == 'g' ? SQF_G : sq_dim ? (c == 'a' ? FL_BG3 : FL_BG2) : c == 'e' ? eye :
+                        c == 'b' ? k.eye : lit ? FL_INK : k.ramp);
+        }
+}
+/* a long note: a thin runner on the ground from x0 to x1, a pair of leaves every `leaf` px, a bud at its end */
+static void sq_vine(int x0, int x1, int gy, int leaf, sq_ink_t k, int ends)
+{
+    int x;
+    fb_hline(x0, gy - 1, x1 - x0, SQF_G);
+    for (x = x0 + leaf; x < x1 - 3; x += leaf) {
+        fb_pset(x, gy - 2, SQF_G);
+        fb_pset(x - 1, gy - 3, SQF_G);
+        fb_pset(x + 1, gy - 3, SQF_G);
+    }
+    if (ends) {
+        fb_pset(x1 - 1, gy - 2, SQF_G);
+        fb_rect(x1 - 2, gy - 6, 3, 4, sq_dim ? FL_BG3 : k.ramp);
+    }
 }
 static void sq_firefly(int x, int y) { fb_rect(x, y, 3, 3, FL_INK); }   /* (what plays) */
 /* the cat that walks where the time is: x its middle, y the ground under its feet; a step every eighth of a beat or so */

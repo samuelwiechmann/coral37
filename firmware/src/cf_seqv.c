@@ -136,7 +136,7 @@ static void sqv_update(const sq_pat_t *p)
         sqv.note0[i] = e->note[0];
 #if BOARD_SMK37
         sqv.field[i] = SMF_NONE;
-        if (p->ev[i].trk == SQ_CHORDS && (e->mask & (e->mask - 1u))) {
+        if (e->mask & (e->mask - 1u)) {
             smk_ch_t c;
             smk_ch_known(e->root, e->mask, -1, cu_sp(), &c);
             sqv.field[i] = c.field;
@@ -145,11 +145,13 @@ static void sqv_update(const sq_pat_t *p)
     }
 }
 #if BOARD_SMK37
-static sq_ink_t sqv_ink(uint32_t i)              /* a chord in its kind's colour, else the row's */
+static sq_ink_t sqv_ink(uint32_t i)              /* a chord in its kind's colour (its pad's), a note in its own */
 {
     sq_ink_t k = sq_row_ink(sq_cur()->ev[i].trk);
     if (sqv.field[i])
         k.ramp = SMK_FL(sqv.field[i]);
+    else if (!(sqv.mask[i] & (sqv.mask[i] - 1u)) || sq_cur()->ev[i].trk == SQ_BASS)
+        k = sq_note_ink(sqv.note0[i]);
     return k;
 }
 #else
@@ -164,15 +166,88 @@ static int sq_cell_x(int i, int st) { return SQG_X0 + i * (SQG_X1 - SQG_X0) / st
  * bar of 8ths looked shifted against one of 16ths: the owner, 2026-10-19) */
 static int sq_step_x(int i, int st) { return sq_cell_x(i, st) + 4; }
 
+#if BOARD_SMK37
+static int sq_u_x(uint32_t u) { return SQG_X0 + (int)(u * (uint32_t)(SQG_X1 - SQG_X0) / SQ_U); }   /* (u: in a bar) */
+static int sq_playing_here(void);
+static void sq_ev_name(const sq_pat_t *p, uint32_t i, char *b);
+/* one bar of CHORDS / BASS / LAYER, a garden bed: its number, the ground with a tuft on every beat, the runners, the flowers.
+ * A melody's flowers stand higher the higher the note; a chord has its name beside it if there is room */
+static void sq_bar_notes(const sq_pat_t *p, uint32_t trk, int b, int on)
+{
+    int st = (int)sq_steps(p, trk, (uint32_t)b), y = sqg_y(p, trk, (uint32_t)b), rh = sqg_rh(p, trk), gy = y + rh - 2, i, lo = 127, hi = 0;
+    int cell = sq_cell_x(1, st) - SQG_X0, tall = rh > SQG_RH, now = -1;
+    uint32_t e, b0 = (uint32_t)b * SQ_U, b1 = b0 + SQ_U;
+    char t[24], d[24];
+    if (sq_playing_here() && sq_trk_bar(p, trk, cf_sn.sq_n) == (uint32_t)b)
+        now = (int)(b0 + cf_sn.sq_t * SQ_U / cf_sn.sq_bt);
+    sq_dim = (uint8_t)!on;
+    t[0] = (char)('1' + b);
+    t[1] = 0;
+    fb_text(&CF_FONT_UI, 1, y + rh / 2 - 6, t, on ? C_ACC(1) : FL_BG3, 1);
+    fb_hline(SQG_X0 - 2, gy, SQG_X1 - SQG_X0 + 4, on ? SMK_DD(5) : FL_BG2);
+    for (i = 0; i < st; i++) {
+        int x = sq_cell_x(i, st) + (cell > 12 ? 6 : cell / 2), beat = (i * cs.beats) % st == 0;
+        uint8_t c = !on ? FL_BG2 : beat ? SMK_DC(5) : SMK_DD(5);
+        fb_rect(x, gy - (beat ? 3 : 2), 1, beat ? 3 : 2, c);
+        if (beat && on)
+            fb_pset(x - 2, gy - 2, c), fb_pset(x - 1, gy - 1, c), fb_pset(x + 2, gy - 2, c), fb_pset(x + 1, gy - 1, c);
+    }
+    for (e = 0; e < p->nev; e++)                 /* (from its lowest note to its highest) */
+        if (p->ev[e].trk == trk && sq_ev_on(&p->ev[e])) {
+            lo = sqv.note0[e] < lo ? sqv.note0[e] : lo;
+            hi = sqv.note0[e] > hi ? sqv.note0[e] : hi;
+        }
+    hi = hi - lo < 12 ? lo + 12 : hi;
+    for (i = 0; i < 2; i++)                      /* the runners, then the flowers */
+        for (e = 0; e < p->nev; e++) {
+            const sq_ev_t *v = &p->ev[e];
+            uint32_t s0, s1, end, f, nx = SQ_U, kind = sqv.field[e] ? 0u : trk == SQ_BASS ? 1u : trk == SQ_LAYER ? 2u : 0u, n;
+            int x0, w, h, room;
+            sq_ink_t k;
+            if (v->trk != trk || !sq_ev_on(v))   /* (a step past this metre's bar: asleep, unseen) */
+                continue;
+            s0 = sq_ev_start(p, v);
+            s1 = sq_ev_end(p, v);
+            if (s1 <= b0 || s0 >= b1)
+                continue;
+            end = s1 < b1 ? s1 - b0 : SQ_U;
+            k = sqv_ink(e);
+            x0 = v->bar == (uint32_t)b ? sq_u_x(v->pos) : SQG_X0 - 8;
+            w = sq_u_x(end) - x0;
+            if (!i) {
+                if (v->bar != (uint32_t)b || v->len > SQ_U / (uint32_t)st)
+                    sq_vine(x0 + 6, end == SQ_U && s1 > b1 ? SQG_X1 + 2 : sq_u_x(end) - 2, gy, cell < 13 ? 13 : cell, k, s1 <= b1);
+                continue;
+            }
+            if (v->bar != (uint32_t)b)
+                continue;
+            w = w < cell ? w : cell;
+            n = tall && w >= 12 ? 0u : w >= 8 ? 1u : 2u;
+            h = str_len(SQF[kind][n][0]);
+            room = rh - 3 - h - (tall ? 3 : 1);
+            room = room < 0 ? 0 : room;
+            f = kind || !sqv.field[e] ? (uint32_t)((hi - sqv.note0[e]) * room / (hi - lo)) : 0u;
+            x0 += w > h ? h / 2 + 1 : w / 2;
+            sq_bloom(x0, y + 1 + (int)f, gy, kind, n, k, (0x54A >> sqv.note0[e] % 12u & 1) && !sqv.field[e] ? FL_BG : FL_INK,
+                     now >= (int)s0 && now < (int)s1);
+            if (!tall || !on || !sqv.field[e])
+                continue;
+            for (f = 0; f < p->nev; f++)         /* (its name, up to the next flower) */
+                if (p->ev[f].trk == trk && p->ev[f].bar == (uint32_t)b && p->ev[f].pos > v->pos && p->ev[f].pos < nx && sq_ev_on(&p->ev[f]))
+                    nx = p->ev[f].pos;
+            sq_ev_name(p, e, t);
+            fb_signs(t, d, sizeof d);
+            if (x0 + 9 + fb_text_w(&CF_FONT_UI, d, 1) < sq_u_x(nx) + (nx == SQ_U ? 4 : 0))
+                fb_text(&CF_FONT_UI, x0 + 9, y, d, k.ramp, 1);
+        }
+    sq_dim = 0;
+}
+#include "cf_smkdr.c"                            /* one bar of the drums, all eight */
+#else
 /* the stalks either side of the bars that play (the window: bars start .. start + bars - 1): two green stems, a leaf
  * at every bar */
 static void sq_stalks(int start, int bars)
 {
-#if BOARD_SMK37
-    int s;
-    for (s = 0; s < 2; s++)
-        fb_rect(s ? FB_W - 6 : 4, SQG_Y0 + start * SQG_RH + 1, 2, bars * SQG_RH - 3, C_ACC(1));
-#else
     int y0 = SQG_Y0 + start * SQG_RH, y1 = SQG_Y0 + (start + bars) * SQG_RH - 2, b, side;
     uint8_t c0 = FL_C(FL_R_LIME, 1), c1 = FL_C(FL_R_LIME, 2), ch = FL_C(FL_R_LIME, 0);
     for (side = 0; side < 2; side++) {
@@ -187,21 +262,12 @@ static void sq_stalks(int start, int bars)
             fb_pset(xi + 2 * d, y - 1, ch);
         }
     }
-#endif
 }
 
 /* a row's ground and grass (a bar that plays), or its faint dots (one that does not) */
 static void sq_bed(int b, int st, int on, uint32_t busy)   /* busy: bit i, step i has something growing */
 {
     int y = SQG_Y0 + b * SQG_RH, gy = y + SQG_GND, i;
-#if BOARD_SMK37
-    for (i = 0; i < st; i++)                     /* a dot a step, a larger one on the beats */
-        if (!((busy >> i) & 1u)) {
-            int beat = (i * cs.beats) % st == 0, s = beat ? 3 : 2;
-            fb_rect(sq_step_x(i, st) - 1, gy - 6 - (beat ? 1 : 0), s, s, on && beat ? C_ACC(2) : on ? FL_BG3 : FL_BG2);
-        }
-    return;
-#endif
     if (on)
         fb_hline(SQG_X0 - 2, gy, SQG_X1 - SQG_X0 + 3, FL_C(FL_R_LIME, 3));
     for (i = 0; i < st; i++) {
@@ -286,16 +352,7 @@ static void sq_bar_notes(const sq_pat_t *p, uint32_t trk, int rb, int on)
             }
             sq_runner(x0, end >= b1 ? SQG_X1 + 2 : sq_u_x(end - b0) - 1, y + SQG_GND, cx, n, k, s1 <= b1);
         }
-#if BOARD_SMK37
-        {
-            static const uint8_t H[8] = {0, 4, 5, 7, 8, 10, 11, 12};
-            sq_tall = H[p->ev[e].algo_oct >> 5];
-        }
-#endif
         sq_flower(x0, y, w0, trk == SQ_LAYER ? 3 : trk == SQ_BASS, k, 0);
-#if BOARD_SMK37
-        sq_tall = 0;
-#endif
     }
     sq_dim = 0;
 }
@@ -315,14 +372,7 @@ static void sq_bar_drums(const sq_pat_t *p, int rb, int on)
         if (i & 1)
             x += p->swing * w / 200;
         if (sq_hit(p->hit[squ.lane][b], i)) {
-#if BOARD_SMK37
-            uint32_t v = sq_hit_vel(p->hit[squ.lane][b], (uint32_t)i);
-            sq_tall = v == SQV_SOFT ? 5u : v == SQV_LOUD ? 13u : 9u;
-#endif
             sq_flower(x, y, w, 2, sq_lane_ink(squ.lane), 0);
-#if BOARD_SMK37
-            sq_tall = 0;
-#endif
         } else {
             for (l = 0; l < SQ_NLANE; l++)
                 if (sq_hit(p->hit[l][b], i)) {
@@ -333,6 +383,8 @@ static void sq_bar_drums(const sq_pat_t *p, int rb, int on)
     }
     sq_dim = 0;
 }
+
+#endif
 
 /* playing: a firefly over the bar that plays, where the time is in it, and pollen rising from the flower that
  * sounded last (from the organism itself: never over the canvas at random) */
@@ -351,13 +403,18 @@ static void sq_firefly(int x, int y)
 #endif
 static void sq_play_marks(const sq_pat_t *p, uint32_t trk)
 {
+#if BOARD_SMK37
+    int b = (int)sq_trk_bar(p, trk, cf_sn.sq_n);
+#else
     int b = (int)sq_trk_bar(p, trk, cf_sn.sq_n), y = SQG_Y0 + b * SQG_RH, k, cx, age;   /* (the track's bar) */
+#endif
     if (!sq_playing_here())
         return;
 #if BOARD_SMK37
-    smk_cat(SQG_X0 + (int)(cf_sn.sq_t * (uint32_t)(SQG_X1 - SQG_X0) / cf_sn.sq_bt), y + SQG_RH - 2);
+    if (trk != SQ_DRUMS)
+        smk_cat(SQG_X0 + (int)(cf_sn.sq_t * (uint32_t)(SQG_X1 - SQG_X0) / cf_sn.sq_bt), sqg_y(p, trk, (uint32_t)b) + sqg_rh(p, trk) - 2);
     return;
-#endif
+#else
     sq_firefly(SQG_X0 + (int)(cf_sn.sq_t * (uint32_t)(SQG_X1 - SQG_X0) / cf_sn.sq_bt), y + 1);
     k = cf_sn.sq_lit[trk];                       /* (where it sounded: 1/96 of the bar) */
     age = (int)(cf_sn.now_ms - cf_sn.sq_lit_t[trk]);
@@ -370,6 +427,7 @@ static void sq_play_marks(const sq_pat_t *p, uint32_t trk)
         fb_pset(cx + 2, y - 1 - age / 120, c);
         fb_pset(cx, y - 2 - age / 70, c);
     }
+#endif
 }
 
 /* step i's name ("Cmaj7"), a bass step's note ("C2"), as it plays (sqv) */
@@ -452,20 +510,45 @@ static void draw_sq_track(void)
         fb_signs(c, d, sizeof d);
         fb_text_r(&CF_FONT_UI, 232, Y_VIEW + 4, d, drums ? SQ_C(sq_lane_ink(squ.lane), 0) : C_ACC(0), 1);
     }
+#if BOARD_SMK37
+    if (drums) {
+        for (bar = 0; bar < (int)sq_tbars(p, SQ_DRUMS); bar++) {   /* (the bars that play: the one shown is full) */
+            int x = 84 + bar * 9, on = bar + (int)sq_ts(p, SQ_DRUMS) == squ.bar;
+            fb_rbox(x, Y_VIEW + 7, 7, 7, 1, C_ACC(on ? 0 : 2));
+        }
+        draw_sq_drums(p);
+    }
+#else
     sq_stalks((int)sq_ts(p, squ.trk), (int)sq_tbars(p, squ.trk));   /* (the track's own bars: the ones it plays, round) */
+#endif
+#if BOARD_SMK37
+    if (!drums && !squ.nofr) {                   /* (the step's frame, under the flowers and the names) */
+        int st = (int)sq_steps(p, squ.trk, squ.bar), x = sq_cell_x(squ.step, st), w = sq_cell_x(squ.step + 1, st) - x;
+        fb_rframe(x - (w < 8), sqg_y(p, squ.trk, squ.bar) - 1, w + (w < 8), sqg_rh(p, squ.trk) + 1, C_ACC(0));
+    }
+#endif
     for (bar = 0; bar < (int)SQ_BARS; bar++) {
         int on = sq_trk_plays(p, squ.trk, (uint32_t)bar);
+#if BOARD_SMK37
+        if (!drums && (on || sq_tbars(p, squ.trk) > 4u))
+            sq_bar_notes(p, squ.trk, bar, on);
+#else
         if (drums)
             sq_bar_drums(p, bar, on);
         else
             sq_bar_notes(p, squ.trk, bar, on);
+#endif
     }
     sq_play_marks(p, squ.trk);
     if (squ.ocpy) {                              /* a bar being copied: a dashed frame round the bar it comes from */
-        int y = SQG_Y0 + squ.ofrom * SQG_RH - 1, x;
+#if BOARD_SMK37
+        int y = drums ? SQG_Y0 : sqg_y(p, squ.trk, squ.ofrom) - 1, h = drums ? 104 : sqg_rh(p, squ.trk), x;
+#else
+        int y = SQG_Y0 + squ.ofrom * SQG_RH - 1, h = SQG_RH, x;
+#endif
         for (x = SQG_X0 - 3; x < SQG_X1 + 2; x += 4) {
             fb_hline(x, y, 2, C_ACC(1));
-            fb_hline(x, y + SQG_RH, 2, C_ACC(1));
+            fb_hline(x, y + h, 2, C_ACC(1));
         }
     }
     if (cf_sn.sq_rec != 0xFFu && cf_sn.sq_cin) {   /* the count-in: its beats left, big, over the grid */
@@ -474,6 +557,7 @@ static void draw_sq_track(void)
         d[1] = 0;
         fb_text_halo(&CF_FONT_UI, 120 - fb_text_w(&CF_FONT_UI, d, 4) / 2, SQG_Y0 + 20, d, FL_C(FL_R_ROSE, 1), FL_BG, 4);
     }
+#if !BOARD_SMK37
     /* the cursor: a step's frame (DRUMS: the bar's) */
     {
         int y = SQG_Y0 + squ.bar * SQG_RH - 1, st = (int)sq_steps(p, squ.trk, squ.bar);
@@ -484,11 +568,18 @@ static void draw_sq_track(void)
             fb_rframe(x - (w < 8), y, w + (w < 8), SQG_RH + 1, C_ACC(0));
         }
     }
+#endif
     /* the caption at the foot of the view, while the track's bars leave it room (its 8th bar's row is there): an
      * empty Drums track says how a whole rhythm comes in (0.7: the gesture was in the GLO help alone) */
+#if BOARD_SMK37
+    if ((drums || sq_tbars(p, squ.trk) <= 4u) && cf_sn.sq_rec == 0xFFu) {
+        draw_chip_text_c(Y_VIEW + H_VIEW - 14, !drums ? "[K2] step  [K3] line  [SEL] clear" : squ.d16 ? "all 16 pads: its steps" :
+                         squ.nofr ? "[K2] step  [K3] drum  pads: play" : "drum pads: set here  [SEL] clear", FL_INK3);
+    }
+#else
     if (sq_ts(p, squ.trk) + sq_tbars(p, squ.trk) < SQ_BARS && cf_sn.sq_rec == 0xFFu) {
         if (drums && !sq_drums(p)) {
-            draw_chip_text_c(Y_VIEW + H_VIEW - 14, BOARD_SMK37 ? "pads: steps   black keys: a drum" : "hold [EDIT], [PRESETS]: a rhythm", FL_INK3);
+            draw_chip_text_c(Y_VIEW + H_VIEW - 14, "hold [EDIT], [PRESETS]: a rhythm", FL_INK3);
         } else {                                 /* (SEL: a tap, a hold; the drum's name while it fits) */
             char c2[48];
             str_cpy(c2, "[SEL] clear ", sizeof c2);
@@ -502,6 +593,7 @@ static void draw_sq_track(void)
             draw_chip_text_c(Y_VIEW + H_VIEW - 14, c2, FL_INK3);
         }
     }
+#endif
     {
         static const char *const H[2] = {"GLO", "help"};   /* (the top bar names the track's sound: room for one) */
         static const char *const R[2] = {"REC", "stop"};
@@ -558,7 +650,9 @@ static void sq_track_strip(const sq_pat_t *p, uint32_t trk, int x0, int ym, int 
                 int x = bx + v->pos * bw / (int)SQ_U, xw = v->len * bw / (int)SQ_U - 1, one = trk != SQ_CHORDS;
                 if (x + xw > x0 + w)             /* (a step lasting past the track's end: to the strip's end) */
                     xw = x0 + w - x;
-                fb_rect(x, one ? ym + 2 - sqv.note0[e] % 12 * 7 / 11 : ym - 5, xw > 1 ? xw : 1, one ? 3 : 10, sqv_ink(e).ramp);
+                fb_rect(x, one ? ym + 2 - sqv.note0[e] % 12 * 7 / 11 : ym - 3, xw > 1 ? xw : 1, one ? 3 : 6, sqv_ink(e).ramp);
+                if (!one)                        /* (where it begins: taller) */
+                    fb_rect(x, ym - 5, 2, 10, sqv_ink(e).ramp);
             }
         }
     }
@@ -976,16 +1070,21 @@ static void draw_sq_help(void)
     /* (a gesture says "turn", and the copy where it lands: "copy the bar there" explained it, the owner, 2026-10-19) */
     /* (no PRESETS line, no SEL-held eraser: "тут лишнее SEL + hold, и лишнее PRESETS", the owner, 2026-10-20; the
      * gestures stay) */
-    static const char *const NO[] = {"[SELECT] move the frame", "keys: write in the frame", "[SEL] clear  hold [SEL]: all",
-                                     BOARD_SMK37 ? "[ARP] arpeggio, hold: settings" : "[ARP] arpeggio", "hold [EDIT], turn [SELECT]: move",
-                                     "hold [OCT+], turn [SELECT]:", "   copy the bar there",
+    static const char *const NO[] = {BOARD_SMK37 ? "[K2] step  [K3] line  [K4] row" : "[SELECT] move the frame", "keys: write in the frame", "[SEL] clear  hold [SEL]: all",
+                                     BOARD_SMK37 ? "[ARP] arpeggio, hold: settings" : "[ARP] arpeggio", BOARD_SMK37 ? "hold [EDIT], turn [K2]: move" : "hold [EDIT], turn [SELECT]: move",
+                                     BOARD_SMK37 ? "hold [OCT+], turn [K3]:" : "hold [OCT+], turn [SELECT]:", "   copy the bar there",
                                      BOARD_SMK37 ? "hold [REC]: undo" : "hold [REC]: undo last change", BOARD_SMK37 ? "[EDIT] back  [GLO] close" : "[SAVE] back  [GLO] close", 0};
-    static const char *const BA[] = {"[SELECT] move the frame", "keys: write in the frame", "[SEL] clear  hold [SEL]: all",
-                                     "hold [EDIT], turn [SELECT]: move",
-                                     "hold [OCT+], turn [SELECT]:", "   copy the bar there",
+    static const char *const BA[] = {BOARD_SMK37 ? "[K2] step  [K3] line  [K4] row" : "[SELECT] move the frame", "keys: write in the frame", "[SEL] clear  hold [SEL]: all",
+                                     BOARD_SMK37 ? "hold [EDIT], turn [K2]: move" : "hold [EDIT], turn [SELECT]: move",
+                                     BOARD_SMK37 ? "hold [OCT+], turn [K3]:" : "hold [OCT+], turn [SELECT]:", "   copy the bar there",
                                      BOARD_SMK37 ? "hold [REC]: undo" : "hold [REC]: undo last change", BOARD_SMK37 ? "[EDIT] back  [GLO] close" : "[SAVE] back  [GLO] close", 0};   /* (no ARP) */
     /* (0.7, the Designer's sheet: no eraser line, as the owner said on 2026-10-20, "Стереть убрать"; the SEL-held
      * cue names the eraser where it works. Every line keeps 8 px inside the panel.) */
+#if BOARD_SMK37
+    static const char *const DR[] = {"[K2] step  [K3] drum  [K4] row", "[SELECT] another bar", "right pads: play, or set here", "left pads: 8 steps",
+                                     "[NOTE REPEAT] 16 steps on pads", "[SEL] clear  hold [SEL]: all", "hold [OCT+], [SELECT]: copy bar",
+                                     "hold [REC]: undo", "[EDIT] back  [GLO] close", 0};
+#else
     static const char *const DR[] = {BOARD_SMK37 ? "pads: steps  black keys: a drum" : "upper: a drum  lower: steps",
                                      BOARD_SMK37 ? "[SELECT] bar  [K4] row  [K3] pattern" : "[SELECT] bar  [PRESETS] the kit",
                                      "[SEL] clear  hold [SEL]: all",   /* (0.7: the SEL clear) */
@@ -993,6 +1092,7 @@ static void draw_sq_help(void)
                                      "hold [EDIT], [PRESETS]: a rhythm",   /* (0.6: cf_dmui.c; "turn" did not fit) */
                                      BOARD_SMK37 ? "recording: play the drum pads" : "REC on: upper keys are pads", BOARD_SMK37 ? "hold [REC]: undo" : "hold [REC]: undo last change",
                                      BOARD_SMK37 ? "[EDIT] back  [GLO] close" : "[SAVE] back  [GLO] close", 0};
+#endif
     const char *const *l = cu.scr == SCR_SQ ? (squ.pat == SQ_SONGPG ? SO : TR) : squ.trk == SQ_DRUMS ? DR :
                            squ.trk == SQ_BASS ? BA : NO;
     int n = 0, i;

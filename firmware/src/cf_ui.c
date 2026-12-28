@@ -1065,6 +1065,8 @@ static void ui_open(uint32_t scr)
     if ((was == SCR_SEQ || sq_screen(was)) != (cu.scr == SCR_SEQ || sq_screen(cu.scr)))
         cf_send_metro();
 #if BOARD_SMK37
+    if (cu.scr == SCR_SQED && was != SCR_SQED)
+        squ.nofr = (uint8_t)(squ.trk == SQ_DRUMS);
     if (sq_screen(cu.scr))
         smk_bass = 0;
 #endif
@@ -1199,7 +1201,11 @@ static void ui_button(uint32_t b)
         if (cu.scr == SCR_SQ && b == B_EDIT) {
             if (sq_open()) {
                 ui_open(SCR_SQED);
+#if BOARD_SMK37
+                squ.nofr = (uint8_t)(squ.trk == SQ_DRUMS);   /* (Drums: frame starts hidden) */
+#else
                 squ.nofr = 0;                    /* (opened: the frame where it was) */
+#endif
                 sq_hint_once(SQH_TRACK);         /* (the first track opened: the way back) */
             }
             return;

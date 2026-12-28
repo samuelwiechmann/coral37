@@ -928,14 +928,14 @@ def t_seq():
     k2 = ["sbtn SEQ"]
     tap = lambda p: [f"spad {p} 100", "wait 40", f"spad {p} 0", "wait 80"]
     d, _ = run(["wait 1000", "sbtn SEQ", "dump", "sbtn SEQ", "dump", "sbtn SEQ", "dump", *k2, "sbtn PARA", "dump", "sbtn SEQ", "dump",
-                "wait 100", "sturn K2 3", "wait 100", "sbtn PARA", "wait 200", *tap(1), *tap(5), *tap(9), *tap(13), "dump", *tap(5), "dump", "sbtn PLAY", "wait 2500", "dump",
+                "wait 100", "sturn K2 3", "wait 100", "sbtn PARA", "wait 200", "sbtn REPEAT", "wait 100", *tap(1), *tap(5), *tap(9), *tap(13), "dump", *tap(5), "dump", "sbtn PLAY", "wait 2500", "dump",
                 "skey G#3 90", "wait 60", "skey G#3 0", "wait 100", "dump", "sbtn PLAY", "wait 400", "skey C4 90", "wait 60", "dump", "skey C4 0", "sbtn PATCH", "wait 100", "dump",
                 "skey C4 90", "dump", "skey C4 0"])
     check("SEQ: the SEQUENCER, the rhythms, home; PARA opens a track, SEQ leads back", [x["screen"] for x in d[:5]] ==
           ["SEQUENCER", "RHYTHM MACHINE", "HOME", d[3]["screen"], "SEQUENCER"] and d[3]["screen"] not in ("HOME", "SEQUENCER"),
           [x["screen"] for x in d[:5]])
     on = lambda x: [i + 1 for i, c in enumerate(x["pads"]) if int(c[:2], 16) >= 0x50]
-    check("the 16 pads are the steps of the drum: on, and off again", on(d[5]) == [1, 5, 9, 13] and on(d[6]) == [1, 9, 13], (on(d[5]), on(d[6])))
+    check("NOTE REPEAT: the 16 pads are the steps of the drum: on, and off again", on(d[5]) == [1, 5, 9, 13] and on(d[6]) == [1, 9, 13], (on(d[5]), on(d[6])))
     check("SEQ PLAY plays the pattern, the kick is heard", d[7]["play"]["loop"] == "1" and d[7]["now"] - d[7]["hits"][0] < 2300, d[7]["hits"])
     check("a black key picks another drum: its own steps", on(d[8]) == [], on(d[8]))
     check("a white key there is a step and plays no note; PATCH leads home, the keys play", not d[9]["gated"] and
@@ -945,11 +945,11 @@ def t_seq():
     roots = {x["shown"][0] for x in d[:-1] if x["shown"][1]}
     check("chords written into a track play back", {"Am", "Fm"} <= roots, roots)
     check(".. PATCH ends them", not d[-1]["gated"], d[-1]["gated"])
-    # the knobs: K3 the pattern, K4 and K2 the row, on the overview and in a track
+    # the knobs: K3 the pattern, K4 and K2 the row on the overview; in a track K4 the row, K2 and K3 the frame
     d, _ = run(["wait 1000", "sbtn SEQ", "wait 300", "dump", "sturn K4 1", "wait 60", "dump", "sturn K2 1", "wait 60", "dump", "sturn K3 1", "wait 60", "dump", "sbtn PARA", "wait 300", "dump",
                 "sturn K3 1", "wait 60", "dump", "sturn K4 -1", "wait 60", "dump", "sturn K2 1", "wait 60", "dump"])
     at = [tuple(map(int, re.search(r"sq: pat (\d+) trk (\d+)", x["text"]).groups())) for x in d]
-    check("the SEQUENCER: K3 the pattern, K4 and K2 the row; the same in a track", at == [(0, 0), (0, 1), (0, 2), (1, 2), (1, 2), (2, 2), (2, 1), (2, 2)], at)
+    check("the SEQUENCER: K3 the pattern, K4 and K2 the row; in a track only K4", at == [(0, 0), (0, 1), (0, 2), (1, 2), (1, 2), (1, 2), (1, 1), (1, 1)], at)
 
 
 def t_rows():
@@ -1328,7 +1328,7 @@ def t_hits():
     fl = tempfile.mktemp()
     tap = lambda p, v: [f"spad {p} {v}", "wait 40", f"spad {p} 0", "wait 60"]
     try:
-        d, _ = run(["wait 1500", "sbtn SEQ", "wait 100", "sturn K2 3", "wait 100", "sbtn PARA", "wait 200", *tap(1, 6), *tap(5, 17), *tap(9, 127), "dump", "sbtn PLAY", "wait 4500", "sbtn PLAY", "wait 2500", "dump", "mlog"], fl)
+        d, _ = run(["wait 1500", "sbtn SEQ", "wait 100", "sturn K2 3", "wait 100", "sbtn PARA", "wait 200", "sbtn REPEAT", "wait 100", *tap(1, 6), *tap(5, 17), *tap(9, 127), "dump", "sbtn PLAY", "wait 4500", "sbtn PLAY", "wait 2500", "dump", "mlog"], fl)
         e, _ = run(["wait 1500", "sbtn SEQ", "wait 100", "sbtn PLAY", "wait 4500", "sbtn PLAY", "wait 300", "dump", "mlog"], fl)
     finally:
         os.path.exists(fl) and os.remove(fl)

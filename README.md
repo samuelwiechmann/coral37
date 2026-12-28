@@ -30,7 +30,7 @@ Coral37 is free firmware for the **M-VAVE SMK-37 Pro**. It turns the keyboard in
 
 ## Install, and go back
 
-You need [M-Flasher](https://jvitkauskas.github.io/m-apps/flasher/), a free program for Windows, macOS and Linux. The complete steps are in [docs/INSTALL.md](docs/INSTALL.md). In short: make a full backup, install m-bootloader (it adds a rescue button), then install the file `coral37-0.15.1.fwsc`.
+You need [M-Flasher](https://jvitkauskas.github.io/m-apps/flasher/), a free program for Windows, macOS and Linux. The complete steps are in [docs/INSTALL.md](docs/INSTALL.md). In short: make a full backup, install m-bootloader (it adds a rescue button), then install the file `coral37-0.16.0.fwsc`.
 
 To return to the firmware that came with the keyboard, restore the backup with M-Flasher. The steps are in the section [Go back](docs/INSTALL.md#go-back-to-the-original-firmware).
 

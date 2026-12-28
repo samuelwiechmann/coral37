@@ -1,4 +1,4 @@
-# So spielst du Coral37 0.15.1
+# So spielst du Coral37 0.16.0
 
 Schalte das Keyboard ein und spiele los. Beim ersten Start hörst du den Flügel. Danach startet das Keyboard so, wie du es verlassen hast.
 
@@ -224,7 +224,7 @@ Manche Klänge lassen sich gut anschlagen. Bei diesen Klängen spielen die sechz
 
 ## Klänge
 
-Die beiden Pfeiltasten und K4 gehen alle Klänge einzeln durch. Oben auf dem Bildschirm steht **CHORD SOUNDS** (Akkordklänge) oder **BASS SOUNDS** (Bassklänge). Die Nummer ist groß und steht links neben dem Namen, in der Farbe der Klangart. Die Liste nutzt den ganzen Bildschirm: Darüber und darunter siehst du die sechs Klänge davor und die sechs danach, mit ihren Nummern in derselben Farbe. Kurze Zeit nach dem letzten Drehen kommen die Tasten auf dem Bildschirm zurück. Die Liste bewegt sich mit K4 mit, auch zwischen zwei Rasten. Der große Name bleibt in der Mitte und springt dann zum nächsten Klang. Beim ersten Start wird Nummer 053 gewählt, das Klavier. PATCH wählt den Startklang, zuerst das Klavier. K3 ändert den Bassklang.
+Die beiden Pfeiltasten und K4 gehen alle Klänge einzeln durch. Oben auf dem Bildschirm steht **CHORD SOUNDS** (Akkordklänge) oder **BASS SOUNDS** (Bassklänge). Die Nummer ist groß und steht links neben dem Namen, in der Farbe der Klangart. Die Liste nutzt den ganzen Bildschirm: Darüber und darunter siehst du die sechs Klänge davor und die sechs danach, mit ihren Nummern in derselben Farbe. Kurze Zeit nach dem letzten Drehen kommen die Tasten auf dem Bildschirm zurück. Bei jeder Raste von K4 wechseln alle Namen an ihrem Platz. Nichts bewegt sich. Beim ersten Start wird Nummer 053 gewählt, das Klavier. PATCH wählt den Startklang, zuerst das Klavier. K3 ändert den Bassklang.
 
 Die schwache Farbe hinter dem Namen zeigt, wie ein Klang entsteht. Der Streifen links zeigt sie für die anderen Klänge:
 
@@ -628,11 +628,11 @@ Der Filter nimmt etwas weg, daher macht er den Klang leiser. Die Verzerrung füg
 
 **Hinweis:** Die Tasten gehen in die markierte Zeile, zum Beispiel Chords (Akkorde) oder Bass. K4 markiert eine Zeile, und K2 tut dasselbe. Die Schlagzeug-Pads gehen immer in die Zeile Drums (Schlagzeug).
 
-**Hinweis:** K3, K4 und K2 funktionieren auch in einer Zeile, während du ihre Schritte änderst. Wenn das Muster läuft, startet das neue Muster beim nächsten Takt.
+**Hinweis:** Wenn das Muster läuft, während du ein anderes wählst, startet das neue Muster beim nächsten Takt.
 
 **Leise und laute Anschläge**
 
-Das Muster merkt sich in drei Stufen, wie fest du jede Trommel und jeden Ton spielst: leise, mittel und laut. Das funktioniert während der Aufnahme. Es funktioniert auch, wenn du einzelne Schritte mit den Pads setzt. Auf dem Bildschirm ist ein leiser Schritt niedrig und ein lauter Schritt hoch.
+Das Muster merkt sich in drei Stufen, wie fest du jede Trommel und jeden Ton spielst: leise, mittel und laut. Das funktioniert während der Aufnahme. Es funktioniert auch, wenn du einzelne Schritte mit den Pads setzt. Auf der Seite des Schlagzeugs ist ein leiser Schritt eine kleine Blume und ein lauter Schritt eine große.
 
 **Hinweis:** Mit der Grundeinstellung von PADS ist schon ein leichter Anschlag laut. Wähle **Firm** in GLOBE (K6), wenn du mehr leise Trommeln spielen willst.
 
@@ -640,7 +640,8 @@ Das Muster merkt sich in drei Stufen, wie fest du jede Trommel und jeden Ton spi
 
 1. Drücke SEQ. Der Sequenzer öffnet sich.
 2. Drehe K4, bis die Zeile markiert ist, zum Beispiel Layer (Zusatzspur).
-3. Drehe K6. Du hörst den neuen Klang sofort, auch während das Muster läuft.
+3. Drehe K6. Die Klangliste öffnet sich, und du hörst den neuen Klang sofort, auch während das Muster läuft.
+4. Drehe einen anderen Regler oder drücke ein Pad, um die Liste zu schließen. Sie schließt sich nach kurzer Zeit auch von selbst.
 
 **Hinweis:** Jedes Muster behält die Klänge seiner Zeilen, auch nach dem Ausschalten. Solange ein Muster läuft, nutzt der Hauptbildschirm ebenfalls die Klänge dieses Musters.
 
@@ -701,10 +702,28 @@ Um ein Muster aus dem Song zu entfernen, markiere seinen Platz mit K4 und drück
 
 **In eine Zeile schauen und zurückgehen**
 
-1. Drücke PARA. Die markierte Zeile öffnet sich.
-2. Drücke PARA noch einmal. Du bist zurück auf der ersten Seite des Sequenzers.
+1. Drücke PARA. Die markierte Zeile öffnet sich. Jede Linie ist ein Takt.
+2. Drücke PARA noch einmal. Du bist wieder auf der ersten Seite des Sequenzers.
 
-**Hinweis:** ARP funktioniert in der Zeile auf dieselbe Weise.
+**Hinweis:** ARP funktioniert in der Zeile genauso.
+
+<img src="../images/row-0.16.0.png" alt="Die Zeile Chords mit vier Takten: Jeder Akkord ist eine Blume in seiner Farbe, mit seinem Namen daneben" width="240">
+
+Jeder Akkord ist eine Blume in der Farbe seines Akkord-Pads, und sein Name steht daneben. Jeder Ton der Zeilen Bass und Layer ist eine Blume in der Farbe des Tons. Ein höherer Ton steht höher. Ein langer Ton hat eine grüne Linie am Boden, und eine kleine Knospe zeigt sein Ende.
+
+**Einzelne Töne in einer Zeile ändern**
+
+1. Markiere die Zeile Chords, Bass oder Layer mit K4 und drücke PARA. Ein Rahmen zeigt den Schritt.
+2. Drehe K2, um den Rahmen auf einen anderen Schritt zu setzen.
+3. Drehe K3, um den Rahmen auf eine andere Linie zu setzen.
+4. Spiele einen Ton oder einen Akkord. Er kommt in den Rahmen.
+5. Drehe K5, um seine Länge zu ändern.
+6. Drücke SCALE, um zu entfernen, was im Rahmen steht.
+7. Drehe K4, um zu einer anderen Zeile zu gehen.
+
+K6 stellt die Zahl der Schritte im Takt ein, K7 die Zahl der Takte, und K8 wählt, welche der Takte spielen.
+
+**Hinweis:** Um ein anderes Muster zu wählen, drücke zuerst PARA. K3 wählt das Muster nur auf der ersten Seite.
 
 **Ein anderes Schlagzeug-Set**
 
@@ -718,16 +737,25 @@ Um ein Muster aus dem Song zu entfernen, markiere seinen Platz mit K4 und drück
 
 1. Drücke SEQ. Der Sequenzer öffnet sich.
 2. Drehe K4 nach rechts, bis **Drums** markiert ist.
-3. Drücke PARA. Die 16 Pads sind jetzt die 16 Schritte der Kick.
-4. Drücke die Pads 1, 5, 9 und 13. Die obere Reihe ist 1 bis 8, und die untere Reihe ist 9 bis 16.
-5. Drücke SEQ PLAY. Ein weißes Licht läuft über die Schritte.
-6. Drücke eine schwarze Taste, um eine andere Trommel zu wählen. Die erste schwarze Taste, F-Kreuz (Fis), ist die Kick. Die nächste ist die Snare.
-7. Drücke Pads, um ihre Schritte hinzuzufügen.
-8. Drücke PARA, um zurückzugehen.
+3. Drücke PARA. Die Seite zeigt alle acht Trommeln. Jede Trommel hat ihre eigene Linie und ihre eigene Farbe.
+4. Drücke die Schlagzeug-Pads rechts. Du hörst die Trommeln jederzeit. Die zuletzt gespielte Trommel ist die gewählte Trommel.
+5. Drücke die Pads links. Sie sind acht Schritte der gewählten Trommel. Die obere Reihe ist 1 bis 4, und die untere Reihe ist 5 bis 8.
+6. Drehe K2 nach rechts. Ein Rahmen erscheint auf einem Schritt.
+7. Drücke ein Schlagzeug-Pad rechts. Die Trommel kommt in den Schritt im Rahmen. Drücke es noch einmal, um sie zu entfernen.
+8. Drehe K2, um zum nächsten Schritt zu gehen. In der zweiten Hälfte des Takts sind die Pads links die Schritte 9 bis 16.
+9. Drehe K3, um eine andere Trommel ohne Anschlag zu wählen.
+10. Drücke SEQ PLAY. Das Muster läuft, der Rahmen verschwindet, und die Seite folgt der Musik.
+11. Drücke PARA, um zurückzugehen.
+
+**Hinweis:** Drücke NOTE REPEAT, wenn du alle 16 Pads als die 16 Schritte der gewählten Trommel haben willst. Das Licht von NOTE REPEAT bleibt an. Drücke es noch einmal, um rechts wieder Trommeln zu spielen.
+
+**Hinweis:** Die Pfeiltasten gehen zu einem anderen Takt.
+
+**Hinweis:** SCALE entfernt die gewählte Trommel aus dem Schritt im Rahmen. Ohne Rahmen entfernt es diese Trommel aus dem ganzen Takt.
 
 **Hinweis:** Um einen Schritt lauter oder leiser zu machen, drücke sein Pad zweimal: Der erste Druck entfernt den Schritt, und der zweite Druck setzt ihn neu.
 
-<img src="../images/steps-0.12.0.png" alt="Die Schlagzeugspur mit vier Schritten" width="240">
+<img src="../images/steps-0.16.0.png" alt="Die Seite des Schlagzeugs: acht Linien mit Blumen in acht Farben und ein Rahmen auf einem Schritt der Kick" width="240">
 
 GLOBE zeigt eine Hilfeseite im Sequenzer. PATCH beendet alles.
 

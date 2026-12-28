@@ -1,17 +1,17 @@
-# Install Coral37 0.15.1
+# Install Coral37 0.16.0
 
 This guide is for an **M-VAVE SMK-37 Pro** with the firmware that came with it. If you already use m-bootloader or another open firmware, read the notes in part 1 and part 2.
 
 **Caution:** Coral37 is a hobby project. You install it at your own risk. Do not install it on an SMK-37 Elite or an MKE-P37.
 
-**Note:** Earlier versions of Coral37 were played on one real SMK-37 Pro. When this text was written, version 0.15.1 was tested only on a computer.
+**Note:** Earlier versions of Coral37 were played on one real SMK-37 Pro. When this text was written, version 0.16.0 was tested only on a computer.
 
 You need:
 
 - a computer with Windows, macOS or Linux
 - a USB data cable, connected directly to the computer and not through a hub
 - [M-Flasher](https://jvitkauskas.github.io/m-apps/flasher/), a free program that reads and writes the memory of the keyboard
-- the file `coral37-0.15.1.fwsc` from the [project page](https://coral37.pages.dev/#get)
+- the file `coral37-0.16.0.fwsc` from the [project page](https://coral37.pages.dev/#get)
 - headphones or a speaker, because the keyboard has no speaker of its own
 
 **Note:** M-Flasher comes from another project. Its [own guide](https://jvitkauskas.github.io/m-apps/flasher/guide/) has pictures of each step. If the words on your screen are different from the words here, follow that guide.
@@ -68,7 +68,7 @@ The original start program has no rescue button. If a firmware does not start, y
 **Caution:** Do not switch off the keyboard during steps 7, 8, 12 and 13. Do not disconnect the USB cable before step 9.
 
 1. Click **FLASH FIRMWARE**.
-2. Click **CHOOSE FILE** and select the file `coral37-0.15.1.fwsc`.
+2. Click **CHOOSE FILE** and select the file `coral37-0.16.0.fwsc`.
 3. Click **REVIEW & FLASH**.
 4. Read the list of changes.
 5. Make sure that the list does not contain the bootloader or the calibration.

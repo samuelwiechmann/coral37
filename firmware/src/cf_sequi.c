@@ -62,6 +62,7 @@ static struct {
     uint8_t ocpy, ofrom;         /* .. SELECT turned while it is down; the bar copied */
 #if BOARD_SMK37
     uint8_t arps;                /* ARP held: the four knobs are the track's arpeggio (0.10.1) */
+    uint8_t d16;                 /* DRUMS open: all 16 pads are steps (NOTE REPEAT); 0: the left eight, the right ones play */
 #endif
 } squ = {.len = 1};
 
@@ -1033,6 +1034,15 @@ static void sq_clear(void)
     if (squ.trk == SQ_DRUMS) {
         char m[32];
         uint32_t l = squ.lane % SQ_NLANE, b = squ.bar % SQ_BARS;
+#if BOARD_SMK37
+        if (!squ.nofr) {
+            if (!sq_empty(p) && squ.step < SQ_ST(p) && sq_hit(p->hit[l][b], squ.step)) {
+                sq_hit_put(&p->hit[l][b], squ.step, 0u);
+                sq_touch();
+            }
+            return;
+        }
+#endif
         if (sq_empty(p) || !p->hit[l][b])
             return;
         p->hit[l][b] = 0;
@@ -1225,6 +1235,11 @@ static void sq_rec_tap(void)
         sq_take_grid(p, squ.trk);
         squ.nofr = 1;                            /* (playing along after it writes nothing: the frame hides) */
     }
+#if BOARD_SMK37
+    else {
+        squ.nofr = 1;                            /* (Drums: frame hides when recording starts) */
+    }
+#endif
     squ.rtrk = squ.trk;
     squ.ropen = 0;
     squ.rr = sqp_rw;                             /* (what the queue held before is not this take's) */
@@ -1377,8 +1392,13 @@ static void sq_play(void)
     if (song && !sq_st.song.n)                   /* an empty song: the beat alone (PLAY works on nothing too: the
                                                   * owner, 2026-10-19) */
         cf_post(CFE_TRANSPORT, 0, 0, 1);
-    else                                         /* (an empty pattern plays too: its click, a take into it) */
+    else {                                       /* (an empty pattern plays too: its click, a take into it) */
+#if BOARD_SMK37
+        if (cu.scr == SCR_SQED && squ.trk == SQ_DRUMS)
+            squ.nofr = 1;
+#endif
         cf_post(CFE_SEQ, 1, song ? SQ_NPAT : squ.pat, squ.slot);
+    }
 }
 
 /* ------------------------------------------------------------ REC on HOME --- */
@@ -1994,6 +2014,10 @@ static void sq_home_poll(void)                   /* every frame */
     }
     if (!BOARD_SMK37 && cu.scr == SCR_HOME && (cs.seq_hint & SQH_TAKE) && cu.pop == POP_NONE)
         sq_hint_once(SQH_HOME);                  /* (HOME after the first take: how to come back) */
+#if BOARD_SMK37
+    if (cu.scr == SCR_SQED && squ.trk == SQ_DRUMS && squ.nofr && cf_sn.sq_on && cf_sn.sq_pat == squ.pat)
+        squ.bar = (uint8_t)sq_trk_bar(sq_cur(), SQ_DRUMS, cf_sn.sq_n);
+#endif
     if (!sqk.on)
         return;
     if (cf_sn.sq_rec != 0xFFu) {

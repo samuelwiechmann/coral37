@@ -658,6 +658,8 @@ static void cf_ui_draw(void)
         smk_check_draw();
         return;
     }
+    if (!cu.upd_left && smk_draw_seqlist())
+        return;
     if (cu.scr == SCR_HOME && !cu.upd_left) {
         smk_draw_home();
         cf_present();
@@ -751,7 +753,6 @@ static void cf_ui_draw(void)
     if (smk_pop.until)
     {
         if (smk_pop.list) {
-            smk_list_move(smk_pop.list - 1u);
             smk_draw_sound(Y_VIEW + 54);
         }
         else

@@ -33,7 +33,7 @@ for (let seed = 1; seed <= 8; seed++) cases.push(async function session() {
     else if (w < 7) x.web_smk_enc(r(8), r(2) ? 1 + r(2) : -1 - r(2));
     else if (w < 8) x.web_smk_fader(r(4), r(128));
     else { const b = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17][r(17)]; x.web_smk_button(b, 1); go(50 + r(80)); x.web_smk_button(b, 0); }
-    go(120); steps++; if (i % 8 === 7) { go(1800); const d = same(kb, pg); if (d) first = `after step ${i}: ${d}`; }
+    go(120); steps++; if (i % 8 === 7) { go(1800); let d = same(kb, pg); if (d) { go(40); d = same(kb, pg); } /* (a note can end a moment later there) */ if (d) first = `after step ${i}: ${d}`; }
   }
   /* (GLOBE has the switch MIDI OUT: off, a keyboard says nothing, and the page cannot follow) */
   if (first) { const e = kb; if (e.state().mode !== "GLOBAL") { x.web_smk_button(12, 1); go(60); x.web_smk_button(12, 0); go(200); x.web_smk_button(10, 1); go(60); x.web_smk_button(10, 0); go(200); } for (let i = 0; i < 24 && kb.state().knobs[4][0] !== "MIDI OUT"; i++) { x.web_smk_button(3, 1); go(60); x.web_smk_button(3, 0); go(100); } const m = kb.state().knobs[4]; if (m[0] === "MIDI OUT" && m[1] === "Off") { console.log(`     session ${seed} switched MIDI OUT off at that point`); first = ""; } }
@@ -64,7 +64,8 @@ cases.push(async function late() {
   const top = (l) => l.map((v, i) => [v, i + 1]).sort((p, q) => q[0] - p[0]).slice(0, 2).map((p) => p[1]).sort().join(), k = top(await drum(true)), k0 = top(await drum(false)); ok(k === "1,4" && k0 === "1,5", "and a drum", `with ${k}, without ${k0}`);
   /* the same in the sequencer: a take played late, against one played in time */
   const take = async (D, comp) => { const e = await engine(), x = e.x, btn = (b) => { x.web_smk_button(b, 1); e.ms(60); x.web_smk_button(b, 0); e.ms(200); }; e.ms(6500); x.desk_late_ms(comp ? D : 0); btn(15); btn(17); for (let i = 0; i < 100 && !e.state().seq.rec; i++) e.ms(20); while (e.state().seq.count) e.ms(5);
-    e.ms(1200 + D); x.desk_key(16, 100); x.desk_pad(4, 100); e.ms(120); x.desk_key(16, 0); x.desk_pad(4, 0); e.ms(2600 - D); btn(17); e.ms(300); if (e.state().leds[16]) btn(16); const see = () => { btn(13); const p = e.state().rgb.join(); btn(13); return p; }; const row = [see()]; for (let i = 0; i < 4; i++) { x.desk_knob(3, 1); e.ms(150); row.push(see()); } return row.join("|"); };
+    e.ms(1200 + D); x.desk_key(16, 100); x.desk_pad(4, 100); e.ms(120); x.desk_key(16, 0); x.desk_pad(4, 0); e.ms(2600 - D); btn(17); e.ms(300); if (e.state().leds[16]) btn(16); const see = () => { btn(13); btn(7); const p = e.state().rgb.join(); btn(7); btn(13); return p; };   /* (NOTE REPEAT: all 16 steps of Drums) */
+    const row = [see()]; for (let i = 0; i < 4; i++) { x.desk_knob(3, 1); e.ms(150); row.push(see()); } return row.join("|"); };
   const [t0, t1, t2] = await Promise.all([take(0, false), take(294, true), take(294, false)]); ok(t0 === t1 && t0 !== t2, "the sequencer: a take played 294 ms late is the same as one in time; without the correction it is not");
 });
 cases.push(async function labels() {

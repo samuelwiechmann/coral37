@@ -144,6 +144,7 @@ static uint32_t smk_ctap_t;
 static uint16_t smk_cdown;                       /* the chord pads the player has down */
 static uint8_t smk_ctouch;                       /* a key was played since the last one went down */
 static uint32_t smk_pad_role(uint32_t p);
+static uint32_t smk_lane_pad(uint32_t l);
 static void smk_quiet(void);
 #include "cf_smkd.c"                             /* the round */
 
@@ -295,12 +296,26 @@ static int smk_sq_pad(uint32_t p, uint32_t q, uint32_t vel)
     vel = sq_vel_near(vel);
     sq_hear_v = vel == SQV_SOFT ? 1u : vel == SQV_LOUD ? 2u : 0u;   /* (how hard: it is kept with the hit) */
     if (smk_sq_steps()) {
-        int k, i = (int)p;
-        for (k = 0; k < CF_NKEYS; k++)           /* (the FM-1's lower key of that step: cf_sequi.c sq_key) */
-            if (!cf_key_is_upper(k) && i-- == 0) {
-                sq_key(k, 1);
-                sq_key(k, 0);
+        sq_pat_t *pt = sq_cur();
+        if (squ.d16 || q < 8u) {
+            uint32_t s = squ.d16 ? p : (squ.step & ~7u) + q;
+            if (s < SQ_ST(pt)) {
+                uint32_t *h = &pt->hit[squ.lane][squ.bar], on = !sq_hit(*h, s);
+                sq_hit_put(h, s, on ? vel : 0u);
+                sq_touch();
+                if (on && !cf_sn.sq_on)
+                    sq_hear(pt, squ.lane);
             }
+        } else {
+            uint32_t l = SMK_PAD_LANE[q - 8u];
+            squ.lane = (uint8_t)l;
+            sq_hear(pt, l);
+            if (!squ.nofr && squ.step < SQ_ST(pt)) {
+                uint32_t *h = &pt->hit[l][squ.bar];
+                sq_hit_put(h, squ.step, sq_hit(*h, squ.step) ? 0u : vel);
+                sq_touch();
+            }
+        }
         sq_hear_v = 0;
         return 1;
     }
@@ -331,7 +346,7 @@ static void smk_pad_down(uint32_t p, uint32_t vel)
     }
     if (smk_pn_down(p))
         return;
-    if (cu.scr == SCR_EDIT && smk_pop.list)      /* (the page's colour comes back) */
+    if ((cu.scr == SCR_EDIT || cu.scr == SCR_SQ) && smk_pop.list)   /* (the page's colour, the page comes back) */
         smk_pop.until = 0;
     if (cu.scr == SCR_EDIT && !smk_ck.on && q < 10u) {   /* the sound editor: the chord pads pick its section, the
                                                   * first two drum pads the sound (chords, bass) */
@@ -477,15 +492,6 @@ static void smk_sound_show(uint32_t part)
     smk_show(part ? "Bass sound" : "Sound", b, -1);
     smk_pop.list = (uint8_t)(1u + part);
     smk_pop.until += 1300u;                      /* (time to read the list) */
-}
-/* where the list of sounds is on its way to the one chosen, in 1/256 of a row (cf_smkv.c smk_list_move) */
-static struct { int32_t pos, big; uint8_t list; } smk_lst;   /* (big: the large name's) */
-static void smk_list_open(uint32_t part)
-{
-    if (!smk_pop.until || smk_pop.list != 1u + part) {   /* (it opens: from the sound before) */
-        smk_lst.pos = smk_lst.big = (int32_t)cf_snd_pos(part) * 256;
-        smk_lst.list = (uint8_t)(1u + part);
-    }
 }
 /* ------------------------------------------------- PATCH sound & guest --- */
 static cfk_rec_t cu_guest_rec __attribute__((section(".pool")));   /* the tweak the guest took the place of */
@@ -672,7 +678,6 @@ static void smk_sound_turn(uint32_t part, int d)
 {
     if (part == CF_PART_CHORD && cu_guest.on)
         smk_guest_keep();
-    smk_list_open(part);
     cf_snd_step(part, d);
     ui_snd_heard(part);
     smk_sound_show(part);
@@ -974,7 +979,7 @@ static void smk_same(void)
     dm_view = 0xFF;
     smk_tempo_set = cs.bpm != DM_RHY[dm_cur()].bpm;
     cu.fx_pos = cu.edit_sec = cu.sel_btn = 0;
-    squ.pat = squ.trk = squ.bar = squ.arps = 0;
+    squ.pat = squ.trk = squ.bar = squ.arps = squ.d16 = 0;
     squ.sel_down = squ.writing = squ.nofr = squ.oct_down = squ.ocpy = 0;
     tour.step = 0;
     smk_home();
@@ -1026,9 +1031,16 @@ static int smk_sq_button(uint32_t id)            /* 1: taken */
             ui_button(T[i].b);
             return 1;
         }
-    if (id == SMK_BTN_REPEAT && cu.scr == SCR_SQ)
-        smk_surprise();
-    return id == SMK_BTN_REPEAT;
+    if (id == SMK_BTN_REPEAT) {
+        if (cu.scr == SCR_SQ)
+            smk_surprise();
+        else if (smk_sq_steps()) {
+            squ.d16 ^= 1u;
+            cf_message(squ.d16 ? "16 steps on the pads" : "8 steps, and drums to play");
+        }
+        return 1;
+    }
+    return 0;
 }
 static void smk_button(uint32_t id)
 {
@@ -1073,8 +1085,11 @@ static void smk_button(uint32_t id)
     case SMK_BTN_RIGHT:
         if (cu.scr == SCR_HOME)
             smk_sound_turn(smk_bass ? CF_PART_BASS : CF_PART_CHORD, d);
-        else
+        else {
+            if (cu.scr == SCR_SQED && squ.trk == SQ_DRUMS && !dm_holding() && cf_sn.sq_on && cf_sn.sq_pat == squ.pat)
+                squ.nofr = 0;
             ui_select(d);
+        }
         break;
     case SMK_BTN_OCT_DN:
     case SMK_BTN_OCT_UP:
@@ -1313,10 +1328,12 @@ static void smk_knob(uint32_t kn, int d)         /* K2..K8 (kn 2..8) turned d cl
         return;
     }
     smk_sheet_at(1, kn);
-    if (cu.scr == SCR_EDIT && kn != 3u && kn != 4u && smk_pop.list)
+    if (((cu.scr == SCR_EDIT && kn != 3u && kn != 4u) || (cu.scr == SCR_SQ && kn != 6u)) && smk_pop.list)
         smk_pop.until = 0;                       /* (the page's colour comes back) */
     if (cu.scr != SCR_HOME && kn >= 5u) {        /* (a page: its four knobs) */
         ui_knob_turn((int)kn - 5, d);
+        if (kn == 6u && cu.scr == SCR_SQ && squ.pat < SQ_NPAT && squ.trk != SQ_DRUMS && !sq_arps_open())
+            smk_sound_show(squ.trk == SQ_LAYER ? CF_PART_LAYER : squ.trk == SQ_BASS ? CF_PART_BASS : CF_PART_CHORD);
         return;
     }
     if ((kn == 2u && (cu.scr == SCR_GLO || cu.scr == SCR_FX || cu.scr == SCR_EDIT)) || (kn == 4u && cu.scr == SCR_GLO)) {
@@ -1326,8 +1343,7 @@ static void smk_knob(uint32_t kn, int d)         /* K2..K8 (kn 2..8) turned d cl
     }
     if (cu.scr == SCR_SAVE)
         return;
-    if (sq_screen(cu.scr)) {                     /* K4 and K2 the track (the song: the place), K3 the pattern; on a
-                                                  * track's page too. The track's sound: K6 */
+    if (sq_screen(cu.scr)) {                     /* SCR_SQ: K3 pattern, K2/K4 row; SCR_SQED: K2 step, K3 line/drum, K4 row */
         if (dm_holding()) {
             dm_hold_turn(d);
         } else if (cu.scr == SCR_SQ) {
@@ -1335,17 +1351,59 @@ static void smk_knob(uint32_t kn, int d)         /* K2..K8 (kn 2..8) turned d cl
                 ui_select(d);
             else
                 ui_algo(d);
+        } else if (kn == 4u) {
+            int t = clampi(squ.trk + d, 0, SQ_NTRK - 1);
+            if (t != squ.trk) {
+                squ.trk = (uint8_t)t;
+                squ.sel_down = 0;
+                squ.nofr = (uint8_t)(t == SQ_DRUMS);
+                sq_open();
+                cf_send_config();                /* (the keys: this track's sound) */
+            }
+        } else if (kn == 2u) {
+            if (squ.trk != SQ_DRUMS) {
+                sq_carry_turn(d);
+                smk_para.used |= squ.edit_down != 0;
+            } else if (squ.nofr) {
+                squ.nofr = 0;
+                sq_clamp();
+            } else {
+                sq_pat_t *p = sq_cur();
+                while (d) {
+                    int s = squ.step + (d > 0 ? 1 : -1);
+                    if (s >= (int)SQ_ST(p)) {
+                        squ.bar = (uint8_t)sq_own_bar(p, squ.bar, 1);
+                        s = 0;
+                    } else if (s < 0) {
+                        squ.bar = (uint8_t)sq_own_bar(p, squ.bar, -1);
+                        s = (int)SQ_ST(p) - 1;
+                    }
+                    squ.step = (uint8_t)s;
+                    d += d > 0 ? -1 : 1;
+                }
+            }
+        } else if (squ.trk == SQ_DRUMS) {        /* K3 on Drums: the drum */
+            int i = clampi((int)smk_lane_pad(squ.lane) + d, 0, 7);
+            if (SMK_PAD_LANE[i] != squ.lane) {
+                squ.lane = SMK_PAD_LANE[i];
+                if (!cf_sn.sq_on)
+                    sq_hear(sq_cur(), squ.lane);
+            }
+        } else if (squ.oct_down) {               /* K3 on Chords, Bass, Layer */
+            sq_carry_turn(d);
+        } else if (squ.nofr) {
+            squ.nofr = 0;
         } else {
-            if (kn == 3u)
-                squ.pat = (uint8_t)clampi(squ.pat + d, 0, SQ_NPAT - 1);
-            else
-                squ.trk = (uint8_t)clampi(squ.trk + d, 0, SQ_NTRK - 1);
-            squ.sel_down = 0;                    /* (no clear is waiting any more) */
-            squ.writing = squ.nofr = 0;
-            sq_clamp();
-            cf_send_config();                    /* (the keys: this track's sound) */
-            if (kn == 3u && cf_sn.sq_on && cf_sn.sq_rec == 0xFFu)
-                cf_post(CFE_SEQ, 3, squ.pat, 0); /* (it plays on with it at the next bar line) */
+            sq_pat_t *p = sq_cur();
+            for (; d; d += d > 0 ? -1 : 1) {
+                int s = d > 0 ? 1 : -1, i = squ.edit_down && !squ.mv ? sq_at(p, squ.trk, squ.bar, squ.step) : -1;
+                int b = i >= 0 ? p->ev[i].bar : squ.bar, st0 = (int)sq_steps(p, squ.trk, (uint32_t)b);
+                int stp = i >= 0 ? (int)(p->ev[i].pos / (SQ_U / (uint32_t)st0)) : squ.step;
+                int nb = (int)sq_own_bar(p, b, s), st1 = (int)sq_steps(p, squ.trk, (uint32_t)nb);
+                int ns = stp * st1 / st0;
+                sq_carry_turn(s > 0 ? st0 - stp + ns : -(stp + st1 - ns));
+                smk_para.used |= squ.edit_down != 0;
+            }
         }
         return;
     }
@@ -1446,15 +1504,6 @@ static void smk_input(uint32_t pressed)
         if ((d = smk_enc_take(i)) != 0) {
             smk_knob(i + 1u, d);
             cu.idle_ms = 0;
-        }
-    if (cu.scr == SCR_HOME && !smk_kbank && !smk_rd.on && !tour.step)
-        for (i = 2; i < 4u; i++) {               /* K3, K4 on the way to the next click: the list is there already */
-            int32_t c = fm1_in.enc_cnt[i];
-            if ((c > 1 || c < -1) && smk_enc_rest[i] < 50u) {
-                uint32_t part = i == 2u || smk_bass ? CF_PART_BASS : CF_PART_CHORD;
-                smk_list_open(part);
-                smk_sound_show(part);
-            }
         }
 }
 
@@ -1723,7 +1772,7 @@ static void smk_leds(void)
     fm1_led[SMK_BTN_OCT_DN] = cs.chord.octave < 0 || smk_bass;
     fm1_led[SMK_BTN_OCT_UP] = cs.chord.octave > 0;
     fm1_led[SMK_BTN_ARP] = smk_rd.on ? rnd.arp : sq_keys_arp();
-    fm1_led[SMK_BTN_REPEAT] = smk_rd.on ? rnd.dsix : sq_swap || (smk_repeat && !sq_screen(cu.scr));
+    fm1_led[SMK_BTN_REPEAT] = smk_rd.on ? rnd.dsix : smk_sq_steps() ? squ.d16 : sq_swap || (smk_repeat && !sq_screen(cu.scr));
     fm1_led[SMK_BTN_SCALE] = cs.chord.quantize != CF_Q_OFF;
     fm1_led[SMK_BTN_CHORD] = cs.chord.algo == CF_ALG_TOP_LOCK && !smk_pna.on;
     fm1_led[SMK_BTN_GLOBE] = cu.scr == SCR_GLO || (smk_rd.on && smk_rd.menu);
@@ -1750,20 +1799,23 @@ static void smk_leds(void)
     }
     if (smk_sq_steps()) {                        /* the steps of the drum picked, in its colour; the one playing white */
         sq_pat_t *pt = sq_cur();
-        const uint8_t *c = DC[7];
-        uint32_t st = (uint32_t)SQ_ST(pt), at = 0xFFu;
-        for (i = 0; i < 8u; i++)
-            if (SMK_PAD_LANE[i] == squ.lane)
-                c = DC[i];
-        if (cf_sn.sq_on && cf_sn.sq_pat == squ.pat && cf_sn.sq_bt && cf_sn.sq_bar == squ.bar)
+        const uint8_t *c = DC[smk_lane_pad(squ.lane)];
+        uint32_t st = (uint32_t)SQ_ST(pt), at = 0xFFu, h = pt->hit[squ.lane][squ.bar], base = squ.step & ~7u;
+        if (cf_sn.sq_on && cf_sn.sq_pat == squ.pat && cf_sn.sq_bt && sq_trk_bar(pt, SQ_DRUMS, cf_sn.sq_n) == squ.bar)
             at = cf_sn.sq_t * st / cf_sn.sq_bt;
         for (i = 0; i < SMK_NPAD; i++) {
-            uint32_t h = pt->hit[squ.lane][squ.bar], v = sq_hit_vel(h, i);
-            uint32_t m = i >= st ? 0u : sq_hit(h, i) ? (v == SQV_SOFT ? 5u : v == SQV_LOUD ? 18u : 14u) : i % 4u ? 0u : 1u;
-            if (i == at)
-                padled_set(i, 70, 70, 70);
-            else
-                smk_led(i, c, m);
+            uint32_t q = smk_pad_role(i);
+            if (!squ.d16 && q >= 8u) {
+                uint32_t d = q - 8u, lt = cf_sn.sq_lane_t[SMK_PAD_LANE[d]];
+                smk_led(i, DC[d], d == smk_lane_pad(squ.lane) ? 14u : lt && now - lt < 110u ? 8u : 2u);
+            } else {
+                uint32_t s = squ.d16 ? i : base + q, v = sq_hit_vel(h, s);
+                uint32_t m = s >= st ? 0u : sq_hit(h, s) ? (v == SQV_SOFT ? 5u : v == SQV_LOUD ? 18u : 14u) : s % 4u ? 0u : 1u;
+                if (s == at)
+                    padled_set(i, 70, 70, 70);
+                else
+                    smk_led(i, c, m);
+            }
         }
         return;
     }

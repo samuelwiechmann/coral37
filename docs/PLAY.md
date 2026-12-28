@@ -1,4 +1,4 @@
-# Playing Coral37 0.15.1
+# Playing Coral37 0.16.0
 
 Switch it on and play. The first start gives you the grand piano. After that, the keyboard starts as you left it.
 
@@ -224,7 +224,7 @@ Some sounds are fun to hit. With these sounds, the sixteen pads play single note
 
 ## Sounds
 
-The two arrows and K4 go through all sounds, one by one. The top of the screen says **CHORD SOUNDS** or **BASS SOUNDS**. The number is large and stands to the left of the name, in the colour of the kind of sound. The list uses the whole screen: above and below it, you see the six sounds before and the six sounds after it, with their numbers in the same colour. A short time after the last turn, the keys on the screen come back. The list goes with K4, also between two clicks. The large name stays in the middle and then jumps to the next sound. The first start chooses number 053, the piano. PATCH chooses the start sound, at first the piano. K3 changes the bass sound.
+The two arrows and K4 go through all sounds, one by one. The top of the screen says **CHORD SOUNDS** or **BASS SOUNDS**. The number is large and stands to the left of the name, in the colour of the kind of sound. The list uses the whole screen: above and below it, you see the six sounds before and the six sounds after it, with their numbers in the same colour. A short time after the last turn, the keys on the screen come back. With each click of K4, all names change in their places. Nothing moves. The first start chooses number 053, the piano. PATCH chooses the start sound, at first the piano. K3 changes the bass sound.
 
 The faint colour behind the name shows how a sound is made. The stripe on the left shows it for the other sounds:
 
@@ -628,11 +628,11 @@ The filter takes something away, so it makes the sound quieter. The distortion a
 
 **Note:** The keys go into the row that is marked, for example Chords or Bass. K4 marks a row, and K2 does the same. The drum pads always go into the row Drums.
 
-**Note:** K3, K4 and K2 also work inside a row, while you change its steps. If the pattern plays, the new pattern starts at the next bar.
+**Note:** If the pattern plays when you choose another one, the new pattern starts at the next bar.
 
 **Soft and loud hits**
 
-The pattern keeps how hard you play each drum and each note, in three steps: soft, middle and loud. This works while you record. It also works when you set single steps with the pads. On the screen, a soft step is low and a loud step is high.
+The pattern keeps how hard you play each drum and each note, in three steps: soft, middle and loud. This works while you record. It also works when you set single steps with the pads. On the page of the drums, a soft step is a small flower and a loud step is a large one.
 
 **Note:** With the first setting of PADS, a light hit is already loud. Choose **Firm** in GLOBE (K6) if you want to play more soft drums.
 
@@ -640,7 +640,8 @@ The pattern keeps how hard you play each drum and each note, in three steps: sof
 
 1. Press SEQ. The sequencer opens.
 2. Turn K4 until the row is marked, for example Layer.
-3. Turn K6. You hear the new sound at once, also while the pattern plays.
+3. Turn K6. The list of sounds opens, and you hear the new sound at once, also while the pattern plays.
+4. Turn another knob or press a pad to close the list. It also closes by itself after a short time.
 
 **Note:** Each pattern keeps the sounds of its rows, also after a power-off. While a pattern plays, the main screen uses the sounds of this pattern too.
 
@@ -701,10 +702,28 @@ To remove a pattern from the song, mark its place with K4 and press SCALE.
 
 **Look into a row, and go back**
 
-1. Press PARA. The marked row opens.
+1. Press PARA. The marked row opens. Each line is one bar.
 2. Press PARA again. You are back on the first page of the sequencer.
 
 **Note:** ARP works inside the row in the same way.
+
+<img src="images/row-0.16.0.png" alt="The row Chords with four bars: each chord is a flower in its colour, with its name beside it" width="240">
+
+Each chord is a flower in the colour of its chord pad, and its name stands beside it. Each note of the rows Bass and Layer is a flower in the colour of the note. A higher note stands higher. A long note has a green line on the ground, and a small bud shows its end.
+
+**Change single notes in a row**
+
+1. Mark the row Chords, Bass or Layer with K4, and press PARA. A frame shows the step.
+2. Turn K2 to move the frame to another step.
+3. Turn K3 to move the frame to another line.
+4. Play a note or a chord. It goes into the frame.
+5. Turn K5 to change its length.
+6. Press SCALE to remove what is in the frame.
+7. Turn K4 to go to another row.
+
+K6 sets the number of steps in the bar, K7 sets the number of bars, and K8 chooses which of the bars play.
+
+**Note:** To choose another pattern, press PARA first. K3 chooses the pattern on the first page only.
 
 **Another drum kit**
 
@@ -718,16 +737,25 @@ To remove a pattern from the song, mark its place with K4 and press SCALE.
 
 1. Press SEQ. The sequencer opens.
 2. Turn K4 to the right until **Drums** is marked.
-3. Press PARA. The 16 pads are now the 16 steps of the kick.
-4. Press the pads 1, 5, 9 and 13. The upper row is 1 to 8, and the lower row is 9 to 16.
-5. Press SEQ PLAY. A white light runs over the steps.
-6. Press a black key to choose another drum. The first black key, F sharp, is the kick. The next one is the snare.
-7. Press pads to add its steps.
-8. Press PARA to go back.
+3. Press PARA. The page shows all eight drums. Each drum has its own line and its own colour.
+4. Press the drum pads on the right. You hear the drums at any time. The drum that you hit last is the chosen drum.
+5. Press the pads on the left. They are eight steps of the chosen drum. The upper row is 1 to 4, and the lower row is 5 to 8.
+6. Turn K2 to the right. A frame appears on one step.
+7. Hit a drum pad on the right. The drum goes into the framed step. Hit it again to remove it.
+8. Turn K2 to go to the next step. In the second half of the bar, the pads on the left are the steps 9 to 16.
+9. Turn K3 to choose another drum without a hit.
+10. Press SEQ PLAY. The pattern plays, the frame disappears, and the page follows the music.
+11. Press PARA to go back.
+
+**Note:** Press NOTE REPEAT if you want all 16 pads as the 16 steps of the chosen drum. The light of NOTE REPEAT stays on. Press it again to play drums on the right.
+
+**Note:** The arrow buttons go to another bar.
+
+**Note:** SCALE removes the chosen drum from the framed step. Without the frame, it removes this drum from the whole bar.
 
 **Note:** To make a step louder or softer, press its pad two times: the first press removes the step, and the second press sets it again.
 
-<img src="images/steps-0.12.0.png" alt="The drum track with four steps" width="240">
+<img src="images/steps-0.16.0.png" alt="The page of the drums: eight lines with flowers in eight colours, and a frame on one step of the kick" width="240">
 
 GLOBE shows a help page in the sequencer. PATCH ends everything.
 

@@ -233,16 +233,26 @@ static void dk_knob(uint32_t kn)                 /* 2..8, as cf_smk.c smk_knob t
         return;
     }
     if (sq_screen(cu.scr)) {
-        if (cu.scr == SCR_SQ || cu.scr == SCR_SQED) {
-            static const char *const ROW[4] = {"Chords", "Bass", "Layer", "Drums"};
-            int song = cu.scr == SCR_SQ && squ.pat == SQ_SONGPG;
+        static const char *const ROW[4] = {"Chords", "Bass", "Layer", "Drums"};
+        if (cu.scr == SCR_SQ) {
+            int song = squ.pat == SQ_SONGPG;
             char p[2] = {(char)('A' + squ.pat % (int)SQ_NPAT), 0};
             if (kn == 3u)
                 dk_ctl("Pattern", song ? "Song" : p, -1);
             else
                 dk_ctl(song ? "Place" : "Row", song ? "" : ROW[squ.trk & 3], -1);
+        } else if (kn == 2u) {
+            if (squ.nofr)
+                dk_ctl("Step", "-", -1);
+            else
+                dk_num("Step", squ.step + 1, 0, -1);
+        } else if (kn == 3u) {
+            if (squ.trk == SQ_DRUMS)
+                dk_ctl("Drum", sq_lane_name(squ.lane), -1);
+            else
+                dk_num("Line", squ.bar + 1, 0, -1);
         } else {
-            dk_ctl("", "", -1);
+            dk_ctl("Row", ROW[squ.trk & 3], -1);
         }
         return;
     }
@@ -347,8 +357,12 @@ static void dk_pad(uint32_t p)
             a[q] = a[q] == (char)0x80 ? '#' : a[q] == (char)0x81 ? 'b' : a[q];
         dk_ctl(a, "note", -1);
     } else if (smk_sq_steps()) {
-        kint(b, (int)p + 1, 0);
-        dk_ctl(b, "step", -1);
+        if (squ.d16 || q < 8u) {
+            kint(b, (int)(squ.d16 ? p : (squ.step & ~7u) + q) + 1, 0);
+            dk_ctl(b, "step", -1);
+        } else {
+            dk_ctl(DR[q - 8u], "", -1);
+        }
     } else if (q < 8u && smk_sq_pats()) {
         b[0] = (char)('A' + q);
         b[1] = 0;
@@ -397,6 +411,16 @@ static void dk_seq(void)
     dk_nv(",\"play\":", cf_sn.sq_on != 0);
     dk_nv(",\"bars\":", shown ? (int)sq_len(p) : 0);
     dk_nv(",\"trk\":", squ.trk);
+    dk_nv(",\"bar\":", squ.bar);
+    dk_nv(",\"step\":", squ.step);
+    dk_nv(",\"lane\":", squ.lane);
+    dk_nv(",\"nofr\":", squ.nofr);
+    dk_nv(",\"d16\":", squ.d16);
+    for (i = 0; i < 8u; i++) {
+        uint32_t h = shown ? p->hit[SMK_PAD_LANE[i]][squ.bar % SQ_BARS] : 0u;
+        v[i] = (int)((h | h >> 16) & 0xFFFFu);
+    }
+    dk_row(",\"hits\":", v, 8);
     for (l = 0; shown && l < SQ_NLANE; l++)
         for (b = 0; b < SQ_BARS; b++)
             hits += __builtin_popcount((p->hit[l][b] | p->hit[l][b] >> 16) & 0xFFFFu);
