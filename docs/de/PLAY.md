@@ -1,4 +1,4 @@
-# So spielst du Coral37 0.14.5
+# So spielst du Coral37 0.15.1
 
 Schalte das Keyboard ein und spiele los. Beim ersten Start hörst du den Flügel. Danach startet das Keyboard so, wie du es verlassen hast.
 
@@ -16,11 +16,11 @@ Ein neues Keyboard zeigt dir sechs erste Schritte auf seinem Bildschirm. Jeder S
 - Die Kästchen **<** und **>** neben dem Klangnamen sind die beiden Pfeiltasten unter dem Bildschirm. Sie wählen den Klang. K4 tut dasselbe.
 - Die vier Felder unten auf vielen Seiten gehören von links nach rechts zu den vier Reglern K5, K6, K7 und K8. Jedes Feld zeigt seinen Regler.
 
-Die Seite [Im Browser](BROWSER.md) enthält zwei Kurse mit dem Namen **Learn** (Lernen). Einer zeigt die Bedienelemente. Der andere führt dich zu deinem ersten Song. Solange die Seite verbunden ist, zeigt das Keyboard denselben Bildschirm und dieselben Farben wie die Seite. Der Computer erzeugt dabei den Klang.
+Die Seite [Im Browser](BROWSER.md) enthält zwei Kurse mit dem Namen **Learn** (Lernen). Einer zeigt die Bedienelemente. Der andere führt dich zu deinem ersten Song. Solange die Seite verbunden ist, zeigt das Keyboard denselben Bildschirm und dieselben Farben wie die Seite. Du kannst wählen, ob der Computer oder das Keyboard den Klang erzeugt.
 
 ## Die Pads und die Fader
 
-**PATCH bringt dich immer zurück zum Klavier und zu den Grundeinstellungen**, von überall aus.
+**Ein kurzer Druck auf PATCH bringt dich zurück zum Startklang und zu den Grundeinstellungen**, von überall aus. Zuerst ist das das Klavier. Wenn du PATCH gedrückt hältst, rufst du einen Gastklang auf, zuerst SYNC LEAD.
 
 <img src="../images/start-0.12.0.png" alt="Der Startbildschirm mit dem Klavier und den Namen der Pads" width="240">
 
@@ -56,7 +56,8 @@ Das Keyboard speichert von selbst, etwa eine Sekunde nach deiner letzten Änderu
 - **Das kommt nach dem Ausschalten zurück:** der Klang und deine Änderungen daran, der Bassklang, der beibehaltene Akkord, Tonleiter und Tonart, Oktave, Voicing (Lage der Akkordtöne), Glide, Arpeggio, Sustain (Nachklingen) des Klaviers, Tempo, Effekte, die Lautstärken der Teile und die Einstellungen auf den GLOBE-Seiten.
 - **Das startet nicht von selbst:** ein Rhythmus oder ein Loop. Deine aufgenommenen Muster bleiben gespeichert.
 - **Das hat eine Grenze:** die Lautstärke. Das Keyboard startet nie lauter als 12 %.
-- **PATCH** setzt den Klang und die Spieleinstellungen auf die Grundeinstellungen zurück. Es behält deine aufgenommenen Muster, deine gespeicherten Klänge und die allgemeinen GLOBE-Einstellungen, zum Beispiel die Farben, die Aufgabe des Modulationsrads und den Druck der Pads.
+- **PATCH** setzt den Klang auf den Startklang und die Spieleinstellungen auf die Grundeinstellungen zurück. Es behält deine aufgenommenen Muster, deine gespeicherten Klänge und die allgemeinen GLOBE-Einstellungen, zum Beispiel die Farben, die Aufgabe des Modulationsrads und den Druck der Pads.
+- Wenn du das Keyboard ausschaltest, während ein Gastklang eingeschaltet ist, startet es wieder mit dem Klang, den du vor dem Gastklang hattest.
 
 **Achtung:** PATCH fragt nicht nach. Wenn du einen Klang geändert hast und ihn behalten willst, halte PARA eine Sekunde lang gedrückt und speichere ihn.
 
@@ -84,8 +85,21 @@ Acht Schritte laufen immer im Kreis. Jede Taste passt, und es gibt kein Menü.
 | Regler und MOD | Effekte und mehr: siehe den nächsten Abschnitt |
 | OCTAVE - und OCTAVE + | Tiefer oder höher |
 | ARP | Ein: Töne auf demselben Schritt erklingen nacheinander. Aus: Sie erklingen gleichzeitig. |
+| NOTE REPEAT | Schaltet das Schlagzeug zwischen 8 und 16 Schritten um. Bei 16 ist das Licht an. Die Töne behalten ihre 8 Schritte. |
 | SEQ PLAY | Neustart: Die Runde ist leer. |
 | SEQ | Die Runde als Muster behalten: siehe **Die Runde behalten** |
+
+### Sechzehn Schritte für das Schlagzeug
+
+<img src="../images/round-0.15.0.png" alt="Die Runde mit kleinen farbigen Punkten zwischen den acht Feldern" width="240">
+
+1. Drücke NOTE REPEAT in der Runde. Sein Licht geht an, und das Schlagzeug hat jetzt 16 Schritte.
+2. Schlage ein Schlagzeug-Pad zwischen zwei Schritten an. Der Bildschirm zeigt den Schlag zwischen den acht Feldern des Rings.
+3. Drücke NOTE REPEAT noch einmal. Sein Licht geht aus, und das Schlagzeug hat wieder 8 Schritte.
+
+**Hinweis:** Die Töne behalten ihre acht Schritte.
+
+**Hinweis:** Schlagzeugschläge zwischen den Schritten bleiben erhalten, wenn du wieder auf 8 Schritte umschaltest. Wenn du die Runde mit SEQ behältst, enthält das Muster sie ebenfalls.
 
 ### Das Menü der Runde
 
@@ -111,6 +125,8 @@ GLOBE zeigt alle Regler und Fader der Runde mit ihren Werten. Die Runde läuft w
 **Hinweis:** Zuerst erzeugt das Rad MOD in der Runde eine Verzerrung. Die Runde merkt sich die Aufgabe ihres Rads, auch nach dem Ausschalten. Der Hauptbildschirm hat eine eigene Aufgabe für das Rad.
 
 **Hinweis:** K3 sowie K5 bis K7 behalten ihre Werte für die nächste Runde, bis du das Keyboard ausschaltest.
+
+**Hinweis:** Wenn du die Geschwindigkeit mit K8 änderst, wird das Echo einen Moment lang still und kommt in der neuen Geschwindigkeit zurück.
 
 ### Wie Töne verschwinden
 
@@ -208,21 +224,44 @@ Manche Klänge lassen sich gut anschlagen. Bei diesen Klängen spielen die sechz
 
 ## Klänge
 
-Die beiden Pfeiltasten und K4 gehen alle Klänge einzeln durch. Der Bildschirm zeigt die Nummer und den Namen groß an. Darüber und darunter siehst du die drei Klänge davor und die drei danach. Die Liste bewegt sich mit K4 mit, auch zwischen zwei Rasten. Der große Name bleibt in der Mitte und springt dann zum nächsten Klang. Beim ersten Start und mit PATCH wird Nummer 053 gewählt, das Klavier. K3 ändert den Bassklang.
+Die beiden Pfeiltasten und K4 gehen alle Klänge einzeln durch. Oben auf dem Bildschirm steht **CHORD SOUNDS** (Akkordklänge) oder **BASS SOUNDS** (Bassklänge). Die Nummer ist groß und steht links neben dem Namen, in der Farbe der Klangart. Die Liste nutzt den ganzen Bildschirm: Darüber und darunter siehst du die sechs Klänge davor und die sechs danach, mit ihren Nummern in derselben Farbe. Kurze Zeit nach dem letzten Drehen kommen die Tasten auf dem Bildschirm zurück. Die Liste bewegt sich mit K4 mit, auch zwischen zwei Rasten. Der große Name bleibt in der Mitte und springt dann zum nächsten Klang. Beim ersten Start wird Nummer 053 gewählt, das Klavier. PATCH wählt den Startklang, zuerst das Klavier. K3 ändert den Bassklang.
 
 Die schwache Farbe hinter dem Namen zeigt, wie ein Klang entsteht. Der Streifen links zeigt sie für die anderen Klänge:
 
 | Wort | Wie der Klang entsteht |
 |---|---|
 | **FM**, türkis | Sechs Wellen, die sich gegenseitig verformen, wie bei den klassischen FM-Synthesizern der 1980er Jahre |
-| **ANALOG**, gelb | Vier Oszillatoren und ein Filter, berechnet nach den alten Analog-Synthesizern |
-| **RECORDED** (aufgenommen), rosa | Aufnahmen: das Klavier, die Katze und der Hund |
+| **VA**, gelb | Virtuell analog: vier Oszillatoren und ein Filter, berechnet nach den alten Analog-Synthesizern |
+| **REC**, rosa | Aufgenommen: das Klavier, die Katze und der Hund |
 
 Auf dem Hauptbildschirm hat der Name oben immer etwas von dieser Farbe.
 
 INIT FM und INIT ANALOG sind schlichte Klänge. Nutze sie, um einen eigenen Klang von Grund auf zu bauen.
 
 Fünf Klänge für dieses Keyboard stehen am Ende der Liste: 052 RHODES, 053 GRAND PIANO, 054 CAT, 055 DOG und 056 VIBRAPHONE.
+
+## Startklang und Gastklang (PATCH)
+
+Ein kurzer Druck auf PATCH wirkt, wenn du den Knopf loslässt. Er bringt dich von überall aus zurück zum Startklang und zu den Grundeinstellungen. Im Sequenzer und in der Runde wirkt PATCH weiterhin sofort, wenn du ihn drückst.
+
+Du kannst auch einen Gastklang aufrufen, ohne deinen Klang oder deine Spieleinstellungen zu verlieren:
+
+1. Halte PATCH 0,6 Sekunden lang gedrückt. Der Gastklang schaltet sich ein, zuerst **SYNC LEAD**. Tonart, Tonleiter, Oktave, Effekte und der gehaltene Akkord bleiben.
+2. Halte PATCH noch einmal 0,6 Sekunden lang gedrückt. Dein vorheriger Klang ist zurück, mit deinen Änderungen daran.
+
+Solange der Gastklang eingeschaltet ist, blättern K4 und die beiden Pfeiltasten von ihm aus weiter. Dieser Klang ist dann der gewählte. Wenn du PATCH noch einmal 0,6 Sekunden lang gedrückt hältst, kommt trotzdem dein vorheriger Klang zurück. Ein kurzer Druck auf PATCH beendet all das und geht zum Startklang.
+
+Nach dem Aus- und Einschalten des Keyboards ist der Klang da, den du vor dem Gastklang hattest.
+
+**Um den Startklang und den Gastklang zu wählen:**
+
+1. Drücke GLOBE.
+2. Drehe K2 oder drücke die Pfeiltasten, bis der Bildschirm **Start, reset** (Start, Zurücksetzen) zeigt.
+3. Drehe K6, um **PATCH** zu wählen, den Startklang. Zuerst ist das **GRAND PIANO**.
+4. Drehe K7, um **HELD** (Gehalten) zu wählen, den Gastklang. Zuerst ist das **SYNC LEAD**.
+5. Drücke GLOBE, um die Seite zu schließen.
+
+**Hinweis:** Wenn du einen dieser beiden Klänge selbst wählst und später zu einer Version vor 0.15.0 zurückkehrst, startet jene Version mit ihren Grundeinstellungen. Deine Musik und deine eigenen Klänge bleiben erhalten.
 
 ## Das Klavier
 
@@ -241,7 +280,25 @@ Fünf Klänge für dieses Keyboard stehen am Ende der Liste: 052 RHODES, 053 GRA
 
 **Hinweis:** Der Anfang jedes Tons ist eine Aufnahme eines echten Steinway-Flügels. Der Regler Attack und der Klangeditor haben bei diesem Klang keine Wirkung. Release lässt die Töne nach dem Loslassen länger weiterklingen.
 
-<img src="../images/sound-0.14.5.png" alt="Der Klang SOFT LEAD in großer Schrift, mit drei Klängen darüber und drei darunter" width="240">
+<img src="../images/sound-0.15.1.png" alt="Die Klangliste auf dem ganzen Bildschirm: 008 BRASS SECT in großer Schrift, mit sechs Klängen darüber und sechs darunter" width="240">
+
+## Der Bass allein
+
+<img src="../images/bass-0.15.0.png" alt="Der Hauptbildschirm mit BASS 006 DEEP SUB oben" width="240">
+
+Du kannst auf den Tasten nur den Bassklang spielen.
+
+1. Halte OCTAVE - auf dem Hauptbildschirm 0,6 Sekunden lang gedrückt. Der Bildschirm zeigt **BASS** mit der Nummer und dem Namen des Bassklangs, und das Licht von OCTAVE - bleibt an.
+2. Spiele die Tasten. Sie spielen nur den Bassklang, jeweils einen tiefen Ton, zwei Oktaven unter der Taste.
+3. Drehe K4 oder drücke die Pfeiltasten, um einen anderen Bassklang zu wählen.
+4. Drücke OCTAVE - oder OCTAVE +, um die Tonhöhe tiefer oder höher zu stellen.
+5. Halte OCTAVE - noch einmal 0,6 Sekunden lang gedrückt. Die Akkorde und der Hauptklang sind zurück.
+
+**Hinweis:** Die Oktave ändert sich nicht, wenn du OCTAVE - gedrückt hältst.
+
+**Hinweis:** Die Akkord-Pads sind stumm, und die Schlagzeug-Pads spielen weiter. ARP und NOTE REPEAT wirken nicht auf die Tasten.
+
+**Hinweis:** PATCH, der Sequenzer, die Runde und der Controller-Modus beenden diesen Modus ebenfalls.
 
 ## Was die Regler und Fader tun
 
@@ -356,7 +413,7 @@ Wenn das Notensystem aus ist, wird der Name größer dargestellt.
 
 Drehe K6 nach rechts. Jede neue Taste gleitet dann vom vorherigen Ton herüber, auch nach einer Pause. Drehe K6 ganz nach links, um Glide auszuschalten.
 
-**Jeder Klang hat sein eigenes Glide.** Das Keyboard merkt es sich von selbst, auch nach dem Ausschalten. Die vier Bläserklänge starten mit 71 ms. Alle anderen Klänge starten ohne Glide. PATCH schaltet Glide nur für den Startklang GRAND PIANO aus. Alle anderen Klänge behalten ihr Glide.
+**Jeder Klang hat sein eigenes Glide.** Das Keyboard merkt es sich von selbst, auch nach dem Ausschalten. Die vier Bläserklänge starten mit 71 ms. Alle anderen Klänge starten ohne Glide. PATCH schaltet Glide nur für den Startklang aus. Alle anderen Klänge behalten ihr Glide.
 
 **Hinweis:** Glide wirkt auf die Tasten und die Akkorde. Töne, die du auf den Pads spielst, gleiten nicht.
 
@@ -466,14 +523,15 @@ Du kannst wählen, wie leicht ein Anschlag für eine laute Trommel reicht. Das g
 
 ## Katze und Hund
 
-1. Halte PATCH eine Sekunde lang gedrückt. Der Klang CAT schaltet sich ein.
-2. Spiele die Tasten. Jede Taste gibt ein kurzes Miauen in ihrer eigenen Tonhöhe, und ein Akkord-Pad gibt einen Chor.
-3. Schlage eines der vier unteren Pads rechts an. PRR, MEW, MEOW, WOOF und ARF haben je zwei Laute, die sich abwechseln.
-4. Halte eines dieser Pads gedrückt. Der Laut wiederholt sich. Wenn du fester drückst, wird er höher.
-5. Schlage die vier oberen Pads an. Sie sind Schlagzeug: KICK, SNR, CLAP und HAT.
-6. Spiele die Tasten noch einmal. Sie spielen jetzt den Laut des Tier-Pads, das du zuletzt angeschlagen hast.
-7. Drücke die rechte Pfeiltaste für DOG. Tiefe Tasten sind ein großer Hund, und hohe Tasten sind ein winziger Hund. Drücke die linke Pfeiltaste, um wieder zu CAT zu wechseln.
-8. Drücke PATCH, um die Tiere zu verlassen. Alle Laute stoppen sofort.
+1. Drücke PATCH.
+2. Drücke einmal die rechte Pfeiltaste. Der Klang **054 CAT** schaltet sich ein.
+3. Spiele die Tasten. Jede Taste gibt ein kurzes Miauen in ihrer eigenen Tonhöhe, und ein Akkord-Pad gibt einen Chor.
+4. Schlage eines der vier unteren Pads rechts an. PRR, MEW, MEOW, WOOF und ARF haben je zwei Laute, die sich abwechseln.
+5. Halte eines dieser Pads gedrückt. Der Laut wiederholt sich. Wenn du fester drückst, wird er höher.
+6. Schlage die vier oberen Pads an. Sie sind Schlagzeug: KICK, SNR, CLAP und HAT.
+7. Spiele die Tasten noch einmal. Sie spielen jetzt den Laut des Tier-Pads, das du zuletzt angeschlagen hast.
+8. Drücke die rechte Pfeiltaste für DOG. Tiefe Tasten sind ein großer Hund, und hohe Tasten sind ein winziger Hund. Drücke die linke Pfeiltaste, um wieder zu CAT zu wechseln.
+9. Drücke PATCH, um die Tiere zu verlassen. Alle Laute stoppen sofort.
 
 ```
  CAT    [ kick ][ snare ][ clap ][ hat  ]        DOG    [ kick ][ snare ][ clap ][ hat  ]
@@ -482,11 +540,11 @@ Du kannst wählen, wie leicht ein Anschlag für eine laute Trommel reicht. Das g
 
 <img src="../images/cat-0.12.0.png" alt="Der Bildschirm mit dem Klang CAT, vier Trommeln und vier Lauten" width="240">
 
-**Hinweis:** Um das kurze Miauen wieder auf die Tasten zu legen, halte PATCH noch einmal eine Sekunde lang gedrückt. Ein Wechsel zwischen CAT und DOG tut dasselbe.
+**Hinweis:** Um das kurze Miauen wieder auf die Tasten zu legen, wechsle zwischen CAT und DOG.
 
 **Hinweis:** Tiefe Tasten machen einen Laut länger, und hohe Tasten machen ihn kürzer. Das Schnurren, das Knurren und das Bellen haben keine klare Tonhöhe. Sie eignen sich daher eher zum Spaß als für Melodien.
 
-**Hinweis:** Das Rhodes, das Klavier, die Katze und der Hund stehen in der Liste nebeneinander. Vom Klavier aus führt die linke Pfeiltaste zum Rhodes und die rechte Pfeiltaste zur Katze.
+**Hinweis:** Die Katze und der Hund sind die Klänge 054 und 055, direkt nach **053 GRAND PIANO**. Vom Klavier aus führt die linke Pfeiltaste zum Rhodes und die rechte Pfeiltaste zur Katze, dann zum Hund. Du kannst **CAT** auch auf der GLOBE-Seite **Start, reset** als **HELD**-Klang wählen und ihn aufrufen, indem du PATCH 0,6 Sekunden lang gedrückt hältst.
 
 ## Lautstärke
 
@@ -513,7 +571,7 @@ Du kannst wählen, wie leicht ein Anschlag für eine laute Trommel reicht. Das g
 
 - Ganz unten tut jeder Fader nichts. Alle vier unten ergeben einen reinen Klang.
 - Der Filter schließt sich, wenn du seinen Fader hochschiebst. Der Klang wird dunkler und etwas leiser. Erst wenn der Filter fast geschlossen ist, verschwinden hohe Töne.
-- Die Verzerrung macht den Klang rauer und etwas lauter. Auf der FX-Seite bestimmt ihr LEVEL (Pegel), wie laut sie ist. 70 % ist die Mitte.
+- Die Verzerrung macht den Klang rauer und etwas lauter. Zwischen 0 % und 24 % wächst ihr Anteil gleichmäßig von nichts auf voll, sodass niedrige Werte weicher sind und ohne Stufen ausblenden. Auf der FX-Seite bestimmt ihr LEVEL (Pegel), wie laut sie ist. 70 % ist die Mitte.
 - Wie viel lauter oder leiser die beiden den Klang machen, bestimmst du selbst: siehe **Wie stark die Effekte die Lautstärke ändern**.
 - Ein Effekt ganz unten behält seinen Fader.
 - Wenn mehr als vier Effekte eingeschaltet sind, drücke FADER BANK für den fünften und den sechsten. Drücke es noch einmal für die Lautstärken.
@@ -756,15 +814,15 @@ Eine ganze Zahl, zum Beispiel 1.00 oder 2.00, klingt rein. Die Zahlen dazwischen
 | Bedienelement | Wirkung |
 |---|---|
 | ARP | Arpeggio ein oder aus: Der Akkord wird Ton für Ton gespielt. Nach KNOB BANK ändern K2 bis K5 es. Im Sequenzer hat jede Zeile ihr eigenes. |
-| NOTE REPEAT | Ein oder aus: volle, pulsierende Akkorde und Trommelwirbel auf den Schlagzeug-Pads. Gedrückt gehalten wirkt es nur, solange du es hältst. Im Sequenzer: eine Überraschung. |
+| NOTE REPEAT | Ein oder aus: volle, pulsierende Akkorde und Trommelwirbel auf den Schlagzeug-Pads. Gedrückt gehalten wirkt es nur, solange du es hältst. Im Sequenzer: eine Überraschung. In der Runde: 8 oder 16 Schritte für das Schlagzeug. |
 | SCALE | Hält die Tasten innerhalb einer Tonart, ein oder aus |
-| OCTAVE - und OCTAVE + | Tiefer oder höher |
+| OCTAVE - und OCTAVE + | Tiefer oder höher. Halte OCTAVE - auf dem Hauptbildschirm 0,6 Sekunden lang gedrückt für den Bass allein. |
 | K1 bis K8 | Lautstärke, Tonleiter, Bassklang, Klang, Voicing, Glide, Tonart, Tempo |
 | KNOB BANK | Zweite Belegung für K2 bis K8: Arpeggio-Muster, Geschwindigkeit, Oktaven und Tonlänge, Attack, Release, Schlagzeug-Set |
 | Pitch-Rad, Pedal | Tonhöhe biegen (Bend), Sustain |
 | BT | Controller für Musikprogramme, ein oder aus |
 | PARA | Klangeditor. Im Sequenzer: öffnet die markierte Zeile und geht zurück. |
-| GLOBE | Einstellungen, zum Beispiel die Farben. K2 blättert durch die Seiten, und K4 tut dasselbe. Auf der Seite **Start, reset** (Start, Zurücksetzen) stellt K5 **START** auf Bells (Glocken) oder Silent (still) für den Klang beim Einschalten ein. Eine Sekunde lang gedrückt gehalten: die ersten Schritte. |
+| GLOBE | Einstellungen, zum Beispiel die Farben. K2 blättert durch die Seiten, und K4 tut dasselbe. Auf der Seite **Start, reset** stellt K5 **START** auf Bells (Glocken) oder Silent (still) für den Klang beim Einschalten ein, K6 stellt **PATCH** (den Startklang) und K7 **HELD** (den Gastklang) ein. Eine Sekunde lang gedrückt gehalten: die ersten Schritte. |
 
 Halte PARA eine Sekunde lang gedrückt, um einen geänderten Klang zu speichern. Halte ARP eine Sekunde lang gedrückt, um seine Seite zu öffnen.
 

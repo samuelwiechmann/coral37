@@ -530,6 +530,20 @@ static int cfp_bass_notes(uint8_t out[2]) { return cfp_bass_notes_of(&cfc.out, o
 static int cfp_bass_alone(uint8_t out[2])
 {
     const cf_chord_out_t *o = &cfc.out;
+#if BOARD_SMK37
+    if (cfp_bo == 2u) {                              /* SMK-37 main screen bass alone: last key, two octaves down */
+        int b;
+        if (!o->sounding || !cfc.nroots)
+            return 0;
+        b = cf_key_root_note(&cfc.cfg, cfc.root_key[cfc.nroots - 1]) - 24;
+        while (b < 24)
+            b += 12;
+        while (b > 72)
+            b -= 12;
+        out[0] = (uint8_t)b;
+        return 1;
+    }
+#endif
     int n = cfp_bass_calc(o, out);
     if (!n && o->sounding && o->n) {
         out[0] = o->note[0];

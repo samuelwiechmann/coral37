@@ -34,8 +34,13 @@ typedef struct {
 } cf_rec_t;
 _Static_assert(sizeof(cf_rec_t) <= ST_LOG_MAX, "settings: a record fits one log entry");
 _Static_assert(__builtin_offsetof(cf_set_t, expression) == 181u, "expression occupies legacy padding");
+#if BOARD_SMK37
+_Static_assert(sizeof(cf_set_t) == 192u && __builtin_offsetof(cf_set_t, snd_start) == 188u,
+               "settings: up to 0.14 the record has 188 bytes (cf_settings_write)");
+#else
 _Static_assert(sizeof(cf_set_t) == 188u, "settings: 0.4.1 takes a record of this size (a new field fits the padding, "
                "or a downgrade loses the settings)");
+#endif
 _Static_assert(__builtin_offsetof(cf_set_t, notes_in) == 172u && __builtin_offsetof(cf_set_t, mark) == 174u &&
                __builtin_offsetof(cf_set_t, in_ch) == 175u,
                "settings: NOTES IN, the ARP's byte, 0.5's mark and IN CH sit where 0.4.x keeps the looper's four");
@@ -164,6 +169,16 @@ static void cfs_sanitize(cf_set_t *s)
                     s->fx.v[e][i] = d.fx.v[e][i];
         s->fx.on &= (1u << CFX_N) - 1u;
     }
+#if BOARD_SMK37
+    {
+        uint8_t *p[2] = {s->snd_start, s->snd_held};
+        for (i = 0; i < 2u; i++) {
+            uint8_t e = p[i][0], k = p[i][1];
+            if (!e || e > NENGINES || (k & 0x80u ? (k & 0x7Fu) >= UP_SLOTS : k != 0x7Fu && k >= ENGINES[e - 1u]->npresets))
+                p[i][0] = p[i][1] = 0;
+        }
+    }
+#endif
 }
 
 /* power-on: cs from flash, if a good record is there (1), else cs stays as it is (the defaults) */
@@ -220,10 +235,20 @@ static int cf_settings_write(uint32_t how)
     cf_rec.version = CF_SET_VERSION;
     cf_rec.size = sizeof(cf_set_t);
     cf_rec.s = cs;
+#if BOARD_SMK37
+    if (!(cs.snd_start[0] | cs.snd_held[0]))     /* (PATCH's two sounds not chosen: as long as before 0.15, whose
+                                                  * versions refuse a longer one) */
+        cf_rec.size = __builtin_offsetof(cf_set_t, snd_start);
+    cf_rec.check = cfs_fnv(&cf_rec.s, cf_rec.size);
+    if ((rc = st_put(CF_SET_OBJ, &cf_rec, __builtin_offsetof(cf_rec_t, s) + cf_rec.size, how)) != 0)
+        return rc == 1 ? 0 : -1;
+    cfs_saved = cfs_fnv(&cs, sizeof cs);
+#else
     cf_rec.check = cfs_fnv(&cf_rec.s, sizeof cf_rec.s);
     if ((rc = st_put(CF_SET_OBJ, &cf_rec, sizeof cf_rec, how)) != 0)
         return rc == 1 ? 0 : -1;
     cfs_saved = cf_rec.check;
+#endif
     cfs_tidy = 0;
     return 1;
 }
@@ -630,6 +655,10 @@ static int cfk_store_for(uint32_t part)
     uint32_t pat1 = cfk_own[part], st, e, pos;
     int f = cfk_find(pat1, part);
     cf_snd_t m;
+#if BOARD_SMK37
+    if (pat1 == CFK_GUEST)
+        return -1;
+#endif
     if (f >= 0)
         return f;
     for (st = 3u; st < CFK_NST; st++) {
@@ -670,6 +699,10 @@ static void cfk_poll(uint32_t now, int silent)
     cfk_retry_ms = 0;
     for (part = 0; part < 3u; part++) {
         int s;
+#if BOARD_SMK37
+        if (part == CF_PART_CHORD && (cu_guest.on || cfk_own[part] == CFK_GUEST))
+            continue;
+#endif
         cfk_build(part, &cfk_rec);
         if (cfk_rec.check != cfk_seen[part]) {
             cfk_seen[part] = cfk_rec.check;
@@ -723,6 +756,10 @@ static void cfk_flush(void)
     uint32_t part;
     for (part = 0; part < 3u; part++) {
         int s;
+#if BOARD_SMK37
+        if (part == CF_PART_CHORD && (cu_guest.on || cfk_own[part] == CFK_GUEST))
+            continue;
+#endif
         cfk_build(part, &cfk_rec);
         if (cfk_rec.edited && (s = cfk_store_for(part)) >= 0 && cfk_rec.check != cfk_st[s].saved)
             (void)cfk_write((uint32_t)s, &cfk_rec, 0u);

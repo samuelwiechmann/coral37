@@ -203,3 +203,30 @@ The messages have the form of RemoteFM1: `F0 7D 52 46`, a number, the content in
 The pictures use the message TILES (12) of RemoteFM1, and the keyboard answers each picture with FRAME_ACK (52). A program sends the next picture only after this answer.
 
 The twin ends when the program ends it, when the cable is disconnected, or when no message arrives for the time that the program asked for. This time is never more than 5 seconds. An older version of Coral37 does not answer the number 70.
+
+## Sound from the keyboard, the page beside it
+
+From version 0.15.0, the page can also run beside the keyboard. The keyboard makes the sound and draws its own screen. It sends what the hands do, on the channels 14 and 13, also when **MIDI OUT** is off. The page does the same calculation without sound. The form of the messages is the same as in the twin.
+
+| Number (hexadecimal) | Direction | Content |
+|---|---|---|
+| 73 | To the keyboard | 1 and a time in milliseconds (2 bytes, the low one first): begin. 2: a sign of life. 0: end. |
+| 74 | From the keyboard | The answer to "begin": 1, and where the four faders stand |
+| 75 | From the keyboard, four times a second | 18 bytes, see below |
+
+The 18 bytes of number 75, with the low byte first where there are two:
+
+1. The version of this message (1)
+2. The average load of the processor, in percent
+3. The highest load in the last second, in percent
+4. The number of blocks of sound that came too late (2 bytes)
+5. The number of voices
+6. The number of voices that were cut (2 bytes)
+7. The screen
+8. The place of the sound (2 bytes)
+9. The place of the bass sound (2 bytes)
+10. The tempo (2 bytes)
+11. Bits: 1 sequencer, 2 rhythm, 4 round, 8 controller
+12. The number of voices that were stopped because of the load (2 bytes)
+
+It ends when the page ends it, when the cable is disconnected, or when no message arrives for the time that the page asked for. An older version of Coral37 does not answer the number 73.

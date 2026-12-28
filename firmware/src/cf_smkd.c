@@ -87,6 +87,7 @@ static void smk_rd_fader_set(uint32_t i, int v);
 static void smk_rd_in(void)
 {
     uint32_t i;
+    smk_guest_keep();
     smk_quiet();
     smk_rd.on = 1;
     smk_rd.snd = 0;
@@ -223,7 +224,7 @@ static void smk_rd_fader(uint32_t i, int v)
 static int smk_rd_keep(void)
 {
     rnd_step_t t[RND_N];
-    rnd_hit_t d[RND_N][4];
+    rnd_hit_t d[2u * RND_N][4];
     uint32_t i, j, k, n = 0, most = 1, u;
     int f = sq_home_free();
     sq_pat_t *p;
@@ -237,9 +238,10 @@ static int smk_rd_keep(void)
         t[i].n = t[i].vel ? t[i].n : 0u;
         n += t[i].n != 0u;
         most = t[i].n > most ? t[i].n : most;
+    }
+    for (i = 0; i < 2u * RND_N; i++)
         for (k = 0; k < 4u; k++)
             n += (d[i][k].vel = (uint8_t)(d[i][k].vel * rnd_loud(d[i][k].wear) >> 7)) != 0u;
-    }
     if (!n)
         return 0;
     if (f < 0) {
@@ -269,12 +271,13 @@ static int smk_rd_keep(void)
         p->dkit[i] = rnd.kit;
         p->dlev[i] = rnd.lev;
     }
+    for (i = 0; i < 2u * RND_N; i++)
+        for (k = 0; k < 4u; k++)
+            if (d[i][k].vel)
+                sq_hit_put(&p->hit[RND_LANE[k]][0], i, d[i][k].vel);
     u = rnd.ms * rnd.bpm / 2500u;                /* (how long a note sounds, in 1/24 of a beat; to the next one at most) */
     for (i = 0; i < RND_N; i++) {
         sq_ev_t e = {0};
-        for (k = 0; k < 4u; k++)
-            if (d[i][k].vel)
-                sq_hit_put(&p->hit[RND_LANE[k]][0], i * 2u, d[i][k].vel);
         if (!t[i].n)
             continue;
         for (j = 1; j < RND_N && !t[(i + j) % RND_N].n; j++)
@@ -348,6 +351,10 @@ static int smk_rd_button(uint32_t id)            /* 1: taken */
     case SMK_BTN_ARP:                            /* (each step's notes one after the other) */
         rnd.arp ^= 1u;
         smk_show("Arpeggio", rnd.arp ? "On" : "Off", -1);
+        return 1;
+    case SMK_BTN_REPEAT:                         /* (the drums on 8 or 16 steps) */
+        rnd.dsix ^= 1u;
+        smk_show("Drums", rnd.dsix ? "16 steps" : "8 steps", -1);
         return 1;
     case SMK_BTN_SEQ:
         if (smk_rd_keep())

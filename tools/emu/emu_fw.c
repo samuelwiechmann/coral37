@@ -278,6 +278,8 @@ void emu_fw_idle(void)                            /* main.c: the input scan whil
 static uint32_t emu_model_over85, emu_model_over100, emu_model_max;   /* CF_LOADMODEL, since the last dump */
 #if BOARD_SMK37
 static int32_t emu_lim_min = 32768;               /* the limiter's lowest gain since the last dump, Q15 */
+static int32_t emu_dly_last;                      /* xf.d_cur[0] at the last half; how many halves it moved */
+static uint32_t emu_dly_moves;
 #endif
 #ifdef EMU_WIDE                                  /* (smk_desk.c: all 24 bits too, so a low volume keeps its quiet end) */
 static float emu_wide[2u * EMU_BLOCK];
@@ -316,6 +318,13 @@ void emu_fw_audio(int16_t *out, uint32_t frames)  /* the ALNK0 ISR, one half buf
         emu_in_audio = 1;
         fm1_alnk0_irq();
         emu_in_audio = 0;
+#if BOARD_SMK37
+        if (xf.on && xf.d_cur[0] != emu_dly_last) {
+            if (emu_dly_last)
+                emu_dly_moves++;
+            emu_dly_last = xf.d_cur[0];
+        }
+#endif
         if (emu_model_instr) {                    /* (the halves the unit would have rendered too slowly: dump) */
             uint32_t us = felucca_dbg.last_us;
             emu_model_over85 += us * 100u > (HALF_FRAMES * 1000000u / 44100u) * 85u;
@@ -473,7 +482,11 @@ void emu_fw_dump(void)
         printf(" %u:%u:%u:%u", rnd.t[c].n, rnd.t[c].n ? rnd.t[c].key[0] : 0u, rnd.t[c].n > 1 ? rnd.t[c].key[1] : 0u, rnd.t[c].n > 2 ? rnd.t[c].key[2] : 0u);
     printf(" drums");
     for (c = 0; c < 8; c++)
-        printf(" %d%d%d%d", !!rnd.d[c][0].vel, !!rnd.d[c][1].vel, !!rnd.d[c][2].vel, !!rnd.d[c][3].vel);
+        printf(" %d%d%d%d", !!rnd.d[2u * c][0].vel, !!rnd.d[2u * c][1].vel, !!rnd.d[2u * c][2].vel, !!rnd.d[2u * c][3].vel);
+    printf(" half");
+    for (c = 0; c < 8; c++)
+        printf(" %d%d%d%d", !!rnd.d[2u * c + 1u][0].vel, !!rnd.d[2u * c + 1u][1].vel, !!rnd.d[2u * c + 1u][2].vel,
+               !!rnd.d[2u * c + 1u][3].vel);
     {                                            /* (the pattern shown: its bars, its chords, its drums' hits) */
         const sq_pat_t *p = &sq_st.pat[squ.pat % SQ_NPAT];
         int h = 0, l, b;
@@ -494,8 +507,9 @@ void emu_fw_dump(void)
     printf("  shown: \"%s\"%s  check %d  controller %d  remote %d  drums last hit:", cu_name, cu_name_live ? " live" : "", smk_ck.on, pnl_ctl, cf_remote_active);
     for (c = 0; c < 8; c++)
         printf(" %u", (unsigned)cf_sn.sq_lane_t[SMK_PAD_LANE[c]]);
-    printf("\n");
+    printf("\n  delay %d moves %u\n", (int)(xf.d_cur[0] >> 8), (unsigned)emu_dly_moves);
     emu_lim_min = 32768;
+    emu_dly_moves = 0;
 #else
     printf("  leds:");
     for (c = 0; c < FM1_NCOL; c++)

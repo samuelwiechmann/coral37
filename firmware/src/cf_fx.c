@@ -147,6 +147,7 @@ static volatile uint8_t cf_at_dest; /* 0 cutoff, 1 tremolo, 2 phaser */
 #if BOARD_SMK37
 /* GLOBE > Expression > TREMOLO, the wheel's and the vibraphone's: in time (an eighth note), or 3, 5.2, 7.5 Hz */
 static volatile uint8_t cf_trem;
+static uint8_t cfx_rnd;                          /* 1 while the round is on (cf_round.c rnd_mode) */
 static uint32_t cf_trem_step(void)               /* its phase, a sample */
 {
     static const uint32_t S[4] = {0, 292172, 506433, 730430};
@@ -174,7 +175,11 @@ static struct {
     int32_t wg[CFX_N], wt[CFX_N];    /* each effect's wet gain now and set (Q15, eased a block at a time) */
     int32_t m[CTL], wl[CTL], wr[CTL];
 #if BOARD_SMK37
-    int32_t dg_t, dw, dw_t;          /* distortion: the drive set (dg goes there), how much of it is in (Q15), and set */
+    int32_t dg_t, dw, dw_t;          /* distortion: drive target (Q16, dg goes there), share (Q23) and target */
+    int32_t dt_pend[2];              /* round echo: new delay times waiting for the fade-out (Q8) */
+    int32_t d_m0, d_mute;            /* .. wet mute at block start and end (Q15: 0 full, 32768 quiet) */
+    uint16_t d_hold;                 /* .. blocks left before jumping (200 ms) */
+    uint8_t d_st;                    /* .. 0 normal, 1 fading out / holding, 2 fading in */
 #endif
 } cfx __attribute__((section(".pool")));
 
@@ -220,15 +225,30 @@ static void cfx_even_off(uint32_t k)
     if (cfx_even[k].g)
         memset(&cfx_even[k], 0, sizeof cfx_even[k]);
 }
-/* l, r after the effect: as loud as before it; level: a gain on top (Q8); lo, hi: the ratio's bounds (energy, Q24) */
-static void cfx_even_out(uint32_t k, int32_t *l, int32_t *r, uint32_t n, int32_t level, uint32_t lo, uint32_t hi)
+/* one block of an exponential glide toward tgt, time constant ~40 ms (65536 / (37 * 44100)) whatever n is */
+static int32_t cfx_glide(int32_t cur, int32_t tgt, uint32_t n, int32_t snap)
 {
-    int32_t g = cfx_even[k].g ? cfx_even[k].g : 4096, to = g, a, st;
+    int32_t d = tgt - cur;
+    uint32_t ad = (uint32_t)(d < 0 ? -d : d), s;
+    if (ad <= (uint32_t)snap)
+        return tgt;
+    s = (uint32_t)(((uint64_t)ad * n * 37u) >> 16);
+    if (!s)
+        s = 1u;
+    if (s > ad)
+        s = ad;
+    return d > 0 ? cur + (int32_t)s : cur - (int32_t)s;
+}
+/* l, r after the effect: as loud as before it; lev0..lev1: gain on top (Q8); lo, hi: ratio bounds (energy, Q24) */
+static void cfx_even_out(uint32_t k, int32_t *l, int32_t *r, uint32_t n, int32_t lev0, int32_t lev1,
+                         uint32_t lo, uint32_t hi)
+{
+    int32_t g = cfx_even[k].g ? cfx_even[k].g : 4096, to = g, a, m1, st;
     uint32_t i, share = CFX_SHARE[cfx_auto & 3u][k];
     cfx_ear(&cfx_even[k].out, l, r, n, cfx_even[k].move ? 3u : 11u);
     if (cfx_even[k].move)
         cfx_even[k].move--;
-    if (!share) {
+    if (!share || (k == 1u && !cfx.dw && !cfx.dw_t)) {
         to = 4096;
     } else if (cfx_even[k].in.hold > 1024u) {               /* (near silence: as it was) */
         uint64_t q = ((uint64_t)cfx_even[k].in.hold << 24) / (cfx_even[k].out.hold | 1u);
@@ -236,12 +256,12 @@ static void cfx_even_out(uint32_t k, int32_t *l, int32_t *r, uint32_t n, int32_t
         to = (int32_t)(share == 4u ? all : share == 3u ? xf_isqrt(all * half) : share == 2u ? half : xf_isqrt(half << 12));
     }
     to = to < g ? to : cfx_even[k].move ? g + (to - g + 7) / 8 : g + (to - g + 31) / 32;
-    a = g * 256;
-    st = (to - g) * 256 / (int32_t)n;
+    a = g * lev0;                                           /* Q20 (Q12 * Q8), linear per sample */
+    m1 = to * lev1;
+    st = (m1 - a) / (int32_t)n;
     for (i = 0; i < n; i++) {
-        int32_t m = (a >> 8) * level >> 8;
-        l[i] = CFX_MUL(l[i], m, 12);
-        r[i] = CFX_MUL(r[i], m, 12);
+        l[i] = CFX_MUL(l[i], a, 20);
+        r[i] = CFX_MUL(r[i], a, 20);
         a += st;
     }
     cfx_even[k].g = to;
@@ -310,9 +330,16 @@ static void cfx_coefs(void)
     song.g[G_CRATE] = (int16_t)(8 + ch[0] * 100u / 100u);
     song.g[G_CDEPTH] = (int16_t)(ch[1] * 127u / 100u);
 #if BOARD_SMK37
-    cfx.dw_t = !((s->on >> CFX_DIST) & 1u) ? 0 : ds[0] >= 10u ? 32768 : (int32_t)ds[0] * 3277;
-    if (cfx.dw_t)                                       /* (switched off, it goes out with the drive it has) */
-        cfx.dg_t = CFX_DRIVE[ds[0] > 100u ? 100u : ds[0]];
+    if (!((s->on >> CFX_DIST) & 1u) || !ds[0]) {
+        cfx.dw_t = 0;
+        if (!ds[0])                                     /* (fader at 0: drive glides down too; switched off: stays) */
+            cfx.dg_t = (int32_t)CFX_DRIVE[0] << 8;
+    } else {
+        uint32_t v = ds[0] > 100u ? 100u : ds[0];
+        /* smoothstep 3t^2 - 2t^3 over 0..24 in Q23: v^2 (36 - v) * 32768 / 27 */
+        cfx.dw_t = v >= 24u ? 32768 << 8 : (int32_t)(v * v * (36u - v) * 32768u / 27u);
+        cfx.dg_t = (int32_t)CFX_DRIVE[v] << 8;
+    }
 #else
     cfx.dg = CFX_DRIVE[ds[0] > 100u ? 100u : ds[0]];
 #endif
@@ -373,7 +400,7 @@ static void cfx_filter(int32_t *l, int32_t *r, uint32_t n)
         cfx.fs[c][1] = s1;
     }
 #if BOARD_SMK37
-    cfx_even_out(0, l, r, n, 256, 1u << 22, 1u << 28);
+    cfx_even_out(0, l, r, n, 256, 256, 1u << 22, 1u << 28);
 #endif
 }
 
@@ -381,32 +408,50 @@ static void cfx_dist(int32_t *l, int32_t *r, uint32_t n)
 {
     uint32_t c, i;
 #if BOARD_SMK37
-    int32_t d = cfx.dg_t - cfx.dg, w = cfx.dw_t - cfx.dw;
-    if (!cfx.dw)                                        /* (it begins: from the clean sound) */
-        cfx.dg = cfx.dg_t, d = 0;
-    if (d || w)
+    int32_t g0, g1, w0, w1, g_st, w_st, lev0, lev1;
+    if (!cfx.dw && cfx.dw_t) {                          /* (it begins: from the clean sound) */
+        cfx.dg = cfx.dg_t;
+        cfx.dlp[0] = cfx.dlp[1] = 0;
+    }
+    g0 = cfx.dg;
+    w0 = cfx.dw;
+    g1 = cfx_glide(g0, cfx.dg_t, n, 64);
+    w1 = cfx_glide(w0, cfx.dw_t, n, 128);
+    if (g1 != g0 || w1 != w0)
         cfx_even[1].move = 64;
-    cfx.dg += d / 16 ? d / 16 : d;                      /* the drive and the share glide, 12 ms: no steps, no end that clicks */
-    cfx.dw += w / 16 ? w / 16 : w;
-    w = cfx.dw;
+    cfx.dg = g1;
+    cfx.dw = w1;
     cfx_ear(&cfx_even[1].in, l, r, n, cfx_even[1].move ? 3u : 11u);
-#endif
+    if (w0 || w1) {
+        g_st = (g1 - g0) * 256 / (int32_t)n;
+        w_st = (w1 - w0) / (int32_t)n;
+        for (c = 0; c < 2u; c++) {
+            int32_t *b = c ? r : l, lp = cfx.dlp[c], ga = g0 * 256, wa = w0;
+            for (i = 0; i < n; i++) {
+                int32_t x = CFX_MUL(b[i], ga, 24), y;
+                y = softclip(x < -(1 << 20) ? -(1 << 20) : x > (1 << 20) ? (1 << 20) : x);
+                lp += CFX_MUL(y - lp, cfx.dk, 15);
+                b[i] += CFX_MUL(lp - b[i], wa, 23);
+                ga += g_st;
+                wa += w_st;
+            }
+            cfx.dlp[c] = lp;
+        }
+    }
+    lev0 = 256 + CFX_MUL(cfx.dl - 256, w0 >> 8, 15);
+    lev1 = 256 + CFX_MUL(cfx.dl - 256, w1 >> 8, 15);
+    cfx_even_out(1, l, r, n, lev0, lev1, 1u << 11, 1u << 26);
+#else
     for (c = 0; c < 2u; c++) {
         int32_t *b = c ? r : l, lp = cfx.dlp[c];
         for (i = 0; i < n; i++) {
             int32_t x = CFX_MUL(b[i], cfx.dg, 8), y;
             y = softclip(x < -(1 << 20) ? -(1 << 20) : x > (1 << 20) ? (1 << 20) : x);
             lp += CFX_MUL(y - lp, cfx.dk, 15);
-#if BOARD_SMK37
-            b[i] += CFX_MUL(lp - b[i], w, 15);
-#else
             b[i] = CFX_MUL(lp, cfx.dl, 8);
-#endif
         }
         cfx.dlp[c] = lp;
     }
-#if BOARD_SMK37
-    cfx_even_out(1, l, r, n, 256 + CFX_MUL(cfx.dl - 256, w, 15), 1u << 11, 1u << 26);
 #endif
 }
 
@@ -419,6 +464,17 @@ static void cfx_mix(int32_t *l, int32_t *r, uint32_t e, uint32_t n, int32_t boos
         cfx.wg[e] = w = w + (cfx.wt[e] - w) / 8 + (cfx.wt[e] > w ? 1 : cfx.wt[e] < w ? -1 : 0);
     dg = 32768 - w / 2;
     wg = CFX_MUL(blend ? w / 2 : w, boost_q8, 8);
+#if BOARD_SMK37
+    if (e == CFX_DELAY && (cfx.d_m0 || cfx.d_mute)) {
+        int32_t m = cfx.d_m0, dm = (cfx.d_mute - m) / (int32_t)n;
+        for (i = 0; i < n; i++, m += dm) {
+            int32_t g = CFX_MUL(wg, 32768 - m, 15);
+            l[i] = (int32_t)(((int64_t)l[i] * dg + (int64_t)cfx.wl[i] * g) >> 15);
+            r[i] = (int32_t)(((int64_t)r[i] * dg + (int64_t)cfx.wr[i] * g) >> 15);
+        }
+        return;
+    }
+#endif
     for (i = 0; i < n; i++) {
         l[i] = (int32_t)(((int64_t)l[i] * dg + (int64_t)cfx.wl[i] * wg) >> 15);
         r[i] = (int32_t)(((int64_t)r[i] * dg + (int64_t)cfx.wr[i] * wg) >> 15);
@@ -439,31 +495,92 @@ static int32_t cfx_send(const int32_t *l, const int32_t *r, uint32_t n, int feed
 }
 
 /* cr_fx.c's coefficients follow xfp[] and the tempo (xf_block's own first part) */
+#if BOARD_SMK37
+#define CFX_DMBLK 800                            /* 25/sample x 32: ~30 ms fade (41 blocks = 29.7 ms) */
+#define CFX_DHOLD 276u                           /* ~200 ms hold at 44.1 kHz / 32 */
+#endif
 static void cfx_xf_prepare(void)
 {
     uint32_t i, h = xf_bpm;
+#if BOARD_SMK37
+    int chg = 0;
+#endif
     for (i = 0; i < XP_N; i++)
         h = h * 31u + (uint16_t)xfp[i];
-    if (h == xf.hash && xf.on)
-        return;
-    xf.hash = h;
-    xf_coefs();
-    if (!xf.on) {                                       /* power-on: everything that glides starts where it is set */
-        for (i = 0; i < 8u; i++) {
-            xf.r_cur[i] = xf.r_tgt[i];
-            xf.r_gc[i] = xf.r_g[i];
+    if (h != xf.hash || !xf.on) {
+        xf.hash = h;
+        xf_coefs();
+        if (!xf.on) {                                   /* power-on: everything that glides starts where it is set */
+            for (i = 0; i < 8u; i++) {
+                xf.r_cur[i] = xf.r_tgt[i];
+                xf.r_gc[i] = xf.r_g[i];
+            }
+            xf.d_cur[0] = xf.d_tgt[0];
+            xf.d_cur[1] = xf.d_tgt[1];
+            xf.d_fbc = xf.d_fb;
+            xf.d_kc = xf.d_k;
+            xf.r_kc = xf.r_k;
+            xf.d_pm = xf.d_ping ? 256 : 0;
+            xf.r_igc = xf.r_ig;
+            xf.r_wc = xf.r_w;
+            xf.r_pcur = xf.r_pre;
+            xf.on = 1;
         }
-        xf.d_cur[0] = xf.d_tgt[0];
-        xf.d_cur[1] = xf.d_tgt[1];
-        xf.d_fbc = xf.d_fb;
-        xf.d_kc = xf.d_k;
-        xf.r_kc = xf.r_k;
-        xf.d_pm = xf.d_ping ? 256 : 0;
-        xf.r_igc = xf.r_ig;
-        xf.r_wc = xf.r_w;
-        xf.r_pcur = xf.r_pre;
-        xf.on = 1;
+#if BOARD_SMK37
+        else {
+            chg = 1;
+        }
+#endif
     }
+#if BOARD_SMK37
+    if (cfx_rnd) {
+        if (cfx.d_st == 1u) {
+            if (chg) {
+                if (xf.d_tgt[0] != cfx.dt_pend[0] || xf.d_tgt[1] != cfx.dt_pend[1]) {
+                    cfx.dt_pend[0] = xf.d_tgt[0];
+                    cfx.dt_pend[1] = xf.d_tgt[1];
+                    cfx.d_hold = CFX_DHOLD;
+                }
+                xf.d_tgt[0] = xf.d_cur[0];
+                xf.d_tgt[1] = xf.d_cur[1];
+            }
+        } else if (xf.d_tgt[0] != xf.d_cur[0] || xf.d_tgt[1] != xf.d_cur[1]) {
+            if (!xf.d_live) {
+                xf.d_cur[0] = xf.d_tgt[0];
+                xf.d_cur[1] = xf.d_tgt[1];
+            } else {
+                cfx.dt_pend[0] = xf.d_tgt[0];
+                cfx.dt_pend[1] = xf.d_tgt[1];
+                xf.d_tgt[0] = xf.d_cur[0];
+                xf.d_tgt[1] = xf.d_cur[1];
+                cfx.d_st = 1;
+                cfx.d_hold = CFX_DHOLD;
+            }
+        }
+    } else if (cfx.d_st == 1u) {
+        if (!chg) {
+            xf.d_tgt[0] = cfx.dt_pend[0];
+            xf.d_tgt[1] = cfx.dt_pend[1];
+        }
+        cfx.d_st = 2;
+        cfx.d_hold = 0;
+    }
+    cfx.d_m0 = cfx.d_mute;
+    if (cfx.d_st == 1u) {
+        cfx.d_mute = cfx.d_mute + CFX_DMBLK < 32768 ? cfx.d_mute + CFX_DMBLK : 32768;
+        if (cfx.d_hold)
+            cfx.d_hold--;
+        if (cfx.d_mute == 32768 && !cfx.d_hold) {
+            xf.d_cur[0] = xf.d_tgt[0] = cfx.dt_pend[0];
+            xf.d_cur[1] = xf.d_tgt[1] = cfx.dt_pend[1];
+            cfx.d_st = 2;
+        }
+    } else if (cfx.d_st == 2u) {
+        cfx.d_mute = cfx.d_mute > CFX_DMBLK ? cfx.d_mute - CFX_DMBLK : 0;
+        if (!cfx.d_mute)
+            cfx.d_st = 0;
+    }
+#endif
 }
 
 static void cfx_delay(int32_t *l, int32_t *r, uint32_t n, int feed)
@@ -865,7 +982,7 @@ static void cf_fx_chain(int32_t *l, int32_t *r, uint32_t n)
         switch (e) {
 #if BOARD_SMK37
         case CFX_FILTER: if (on) cfx_filter(l, r, n); else cfx_even_off(0); break;
-        case CFX_DIST: if (on || cfx.dw) cfx_dist(l, r, n); else cfx_even_off(1); break;
+        case CFX_DIST: if (on || cfx.dw || (cfx_even[1].g && cfx_even[1].g != 4096)) cfx_dist(l, r, n); else cfx_even_off(1); break;
 #else
         case CFX_FILTER: if (on) cfx_filter(l, r, n); break;
         case CFX_DIST: if (on) cfx_dist(l, r, n); break;

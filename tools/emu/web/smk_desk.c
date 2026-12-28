@@ -17,9 +17,17 @@ static uint32_t desk_late;                       /* samples a player hears the m
 
 /* ---------------------------------------------------------------- how loud --- */
 /* The keyboard has an amplifier behind its sound, a computer plays it as it is: at 20 % it was about 30 dB under a video.
- * So here the volume is another line: its low half much louder, its top 7.5 dB, and a limiter that adds no delay (down
- * at once, up over 0.2 s; it works only in the top third) */
-static float dk_gain = 1.0f, dk_lim = 1.0f;
+ * So here the volume is another line: its low half much louder, its top 7.5 dB, and a 64-sample (1.5 ms) lookahead
+ * limiter: two-block running max of log attenuation, 64-sample moving average for smooth attack, ~0.2 s release, 0.89 cap */
+#define DK_LIM_N 64u
+static float dk_gain = 1.0f;
+static struct {
+    float dl[DK_LIM_N], dr[DK_LIM_N];            /* 64-sample stereo lookahead delay */
+    float blk[DK_LIM_N], suf[DK_LIM_N];          /* two-block running max of needed attenuation */
+    float ma[DK_LIM_N];                          /* 64-sample moving average of release envelope */
+    float cur, env, sum;                         /* current block max, release envelope, sum of ma[] */
+    uint32_t pos;                                /* 0 .. DK_LIM_N - 1 */
+} dk_lim;
 WEB_EXPORT void desk_render(uint32_t n)
 {
     float m = (float)song.master_q12 * (1.0f / 4092.0f), to = m > 1e-5f ? 2.37f * powf(m, -0.45f) : 0.0f, d;
@@ -28,12 +36,45 @@ WEB_EXPORT void desk_render(uint32_t n)
     web_render(n);
     d = n ? (to - dk_gain) / (float)n : 0.0f;
     for (i = 0; i < n; i++) {
-        float l = out_l[i] * dk_gain, r = out_r[i] * dk_gain, a = fabsf(l) > fabsf(r) ? fabsf(l) : fabsf(r), w = a > 0.89f ? 0.89f / a : 1.0f;
+        uint32_t p = dk_lim.pos;
+        float l = out_l[i] * dk_gain, r = out_r[i] * dk_gain;
+        float a = fabsf(l) > fabsf(r) ? fabsf(l) : fabsf(r);
+        float att = a > 0.89f ? logf(a * (1.0f / 0.89f)) + 1e-5f : 0.0f;
+        float g = dk_lim.sum > 0.0f ? expf(-dk_lim.sum * (1.0f / (float)DK_LIM_N)) : 1.0f;
+        float w;
         dk_gain += d;
-        dk_lim += (1.0f - dk_lim) * (1.0f / 8820.0f);
-        dk_lim = w < dk_lim ? w : dk_lim;
-        out_l[i] = l * dk_lim;
-        out_r[i] = r * dk_lim;
+        out_l[i] = dk_lim.dl[p] * g;
+        out_r[i] = dk_lim.dr[p] * g;
+        dk_lim.dl[p] = l;
+        dk_lim.dr[p] = r;
+        dk_lim.blk[p] = att;
+        if (att > dk_lim.cur)
+            dk_lim.cur = att;
+        w = p + 1u < DK_LIM_N && dk_lim.suf[p + 1u] > dk_lim.cur ? dk_lim.suf[p + 1u] : dk_lim.cur;
+        dk_lim.env *= 1.0f - 1.0f / 8820.0f;
+        if (dk_lim.env < 1e-6f)
+            dk_lim.env = 0.0f;
+        if (w > dk_lim.env)
+            dk_lim.env = w;
+        dk_lim.sum += dk_lim.env - dk_lim.ma[p];
+        dk_lim.ma[p] = dk_lim.env;
+        if (dk_lim.sum < 0.0f)
+            dk_lim.sum = 0.0f;
+        if (++p == DK_LIM_N) {
+            uint32_t k = DK_LIM_N - 1u;
+            float s = dk_lim.ma[k], mx = dk_lim.blk[k];
+            dk_lim.suf[k] = mx;
+            while (k--) {
+                if (dk_lim.blk[k] > mx)
+                    mx = dk_lim.blk[k];
+                dk_lim.suf[k] = mx;
+                s += dk_lim.ma[k];
+            }
+            dk_lim.sum = s;
+            dk_lim.cur = 0.0f;
+            p = 0;
+        }
+        dk_lim.pos = p;
     }
 }
 
@@ -130,6 +171,7 @@ WEB_EXPORT void desk_all_off(void)               /* the cable is out: nothing st
     desk_mod(0);
     desk_pedal(0);
 }
+WEB_EXPORT void desk_same(void) { smk_same(); }
 
 /* ------------------------------------------------------------ what they do now --- */
 static char dk[6144];
@@ -366,10 +408,10 @@ static void dk_seq(void)
         v[i] = sq_st.song.pat[i];
     dk_row(",\"song\":", v, i);
     dk_nv(",\"songplay\":", cf_sn.sq_on && cf_sn.sq_song);
-    for (i = l = b = 0; i < 8u; i++) {
+    for (i = l = b = 0; i < RND_N; i++)
         l += rnd.t[i].n != 0u;
+    for (i = 0; i < 2u * RND_N; i++)
         b += (rnd.d[i][0].vel != 0u) + (rnd.d[i][1].vel != 0u) + (rnd.d[i][2].vel != 0u) + (rnd.d[i][3].vel != 0u);
-    }
     dk_nv("},\"round\":{\"n\":", (int)l);
     dk_nv(",\"d\":", (int)b);
     dk_nv("},\"tour\":", tour.step > TOUR_N ? 0 : tour.step);
@@ -456,6 +498,11 @@ WEB_EXPORT const char *desk_state(void)
         }
     }
     dk_seq();
+    {
+        int at[5];
+        smk_at(at);
+        dk_row(",\"at\":", at, 5u);
+    }
     dk_c('}');
     return dk;
 }

@@ -79,8 +79,10 @@ def parse(t):
         "play": re.search(r"play: rhythm (?P<rhythm>on|off) +(?P<name>.*?) loop (?P<loop>\d) rec (?P<rec>\d) arp (?P<arp>\d) kept (?P<kept>\d)"
                           r" repeat (?P<repeat>\d) pedal (?P<pedal>\d) tempo (?P<tempo>\d+) fx (?P<fx>\w+)", t).groupdict(),
         "round": (lambda m: {k: int(v) for k, v in zip(("on", "run", "step", "n", "bpm", "ms", "lev", "stays", "fast", "mix", "snd"), m.groups()[:11])} |
-                  {"tune": [[int(y) for y in x.split(":")[1:1 + int(x[0])]] for x in m[12].split()], "drums": m[13].split()})(re.search(
-                      r"round (\d+) run (\d+) step (\d+) n (\d+) bpm (\d+) ms (\d+) lev (\d+) stays (\d+) fast (\d+) mix (\d+) snd (\d+) tune ([\d: ]+) drums ([\d ]+)", t)),
+                  {"tune": [[int(y) for y in x.split(":")[1:1 + int(x[0])]] for x in m[12].split()], "drums": m[13].split(),
+                   "half": m[14].split()})(re.search(
+                      r"round (\d+) run (\d+) step (\d+) n (\d+) bpm (\d+) ms (\d+) lev (\d+) stays (\d+) fast (\d+) mix (\d+) snd (\d+) tune ([\d: ]+) drums ([\d ]+) half ([\d ]+)", t)),
+        "delay": (lambda m: (int(m[1]), int(m[2])))(re.search(r"  delay (\d+) moves (\d+)", t)),
         "pat": (lambda m: dict(zip(("name", "bars", "events", "hits", "play", "take"), [m[1]] + [int(x) for x in m.groups()[1:]])))(
             re.search(r"  pattern (\w) bars (\d+) events (\d+) hits (\d+) play (\d+) take (\d+)", t)),
         "rows": (lambda m: {"s": m[1].split("|"), "arps": [int(m[2]), int(m[3])], "set": int(m[4]), "keys": int(m[5]), "rarp": int(m[6]), "colors": int(m[7])})(
@@ -194,7 +196,7 @@ def t_pads():
     key = ["skey C4 90", "wait 100", "dump", "skey C4 0", "wait 150"]
     d, _ = run(["wait 1000", *tap("MIN"), "dump", *key, pad("MIN"), "wait 900", *key, pad("MIN", 0), "wait 100", *key,          # 0 1 2 3
                 "sbtn CHORD", "dump", *key, *tap("MIN"), *key, *tap("MIN"), "dump", *key, "sbtn CHORD", "sbtn CHORD", *key,     # 4 5 6 7 8 9
-                *tap("MAJ"), "sbtn CHORD", *key, "sbtn CHORD", *key, "sbtn PATCH", "sbtn CHORD", *key])                          # 10 11 12
+                *tap("MAJ"), "sbtn CHORD", *key, "sbtn CHORD", *key, "sbtn PATCH", "wait 100", "sbtn CHORD", *key])              # 10 11 12
     n = [len(x["gated"]) for x in d]
     check("CHORD off: a pad works only while it is held, and says so", n[1] == 1 and n[2] >= 3 and n[3] == 1 and "CHORD" not in lit(d[0]) and
           d[0]["popup"][0] == "Hold the pad", (n, d[0]["popup"]))
@@ -219,7 +221,7 @@ def t_buttons():
     s = ["wait 1000", "sbtn OCT+", "dump", "sbtn OCT-", "sbtn OCT-", "dump", "sbtn SCALE", "dump", "sbtn SCALE", "dump",
          "shold FX down", "wait 800", "shold FX up", "dump", "shold FX down", "wait 800", "shold FX up", "dump",
          "sbtn SEQ", "sbtn SEQ", "sbtn >", "sbtn SEQ", "dump", "sturn K1 -10", "dump", "sbtn <", "dump", "sbtn KNOBBANK", "sbtn FADERBANK",
-         "dump", "sbtn PATCH", "dump"]
+         "dump", "sbtn PATCH", "wait 100", "dump"]
     d, _ = run(s)
     octs = [int(re.search(r"octave (-?\d+)", x["text"])[1]) for x in d]
     check("OCTAVE: up one, then down two, with their lights", octs[0] == 1 and octs[1] == -1 and "OCT+" in lit(d[0])
@@ -238,7 +240,7 @@ def t_buttons():
         s += [f"sbtn {b}", "dump", f"sbtn {b}", "dump"]
     longs = {"ARP": "ARP", "PARA": "SAVE"}
     for b in longs:
-        s += [f"shold {b} down", "wait 800", f"shold {b} up", "wait 60", "dump", "sbtn PATCH", "dump"]
+        s += [f"shold {b} down", "wait 800", f"shold {b} up", "wait 60", "dump", "sbtn PATCH", "wait 100", "dump"]
     s += ["sbtn GLOBE", "sbtn <", "sbtn PARA", "dump", "sbtn BT", "dump", "sbtn PATCH", "dump"]
     d, _ = run(s)
     print("  pages:", " ".join(x["screen"] for x in d))
@@ -274,7 +276,7 @@ def t_knobs():
         for f in range(1, 5):
             s += [f"sfader {f} {100 - 40 * b}", "wait 100", "dump"]
         s += ["sbtn FADERBANK"]
-    s += ["shold FX down", "wait 800", "shold FX up", "sfader 2 90", "wait 100", "dump", "sbtn PATCH", "dump"]
+    s += ["shold FX down", "wait 800", "shold FX up", "sfader 2 90", "wait 100", "dump", "sbtn PATCH", "wait 100", "dump"]
     d, _ = run(s)
     names = [x["popup"][0] for x in d]
     print("  knobs and faders:", ", ".join(names[:-1]))
@@ -492,12 +494,12 @@ def t_limiter():
           r[0] >= 71 and sorted(r)[1] >= 60 and min(r) >= 53, r)
 
 
-CAT = ["shold PATCH down", "wait 800", "shold PATCH up", "wait 1700"]
+CAT = ["sbtn >", "wait 100"]
 
 
 def t_pets():
-    d, _ = run(["wait 1500", "dump", *CAT, "dump", "sbtn >", "dump", "sbtn <", "sbtn <", "dump", "sbtn <", "dump", "sbtn <", "dump", "sbtn PATCH", "dump"])
-    check("PATCH held: CAT; the arrows: DOG, GRAND PIANO, RHODES; the FM-1's last sound before them; PATCH: the start sound",
+    d, _ = run(["wait 1500", "dump", *CAT, "dump", "sbtn >", "dump", "sbtn <", "sbtn <", "dump", "sbtn <", "dump", "sbtn <", "dump", "sbtn PATCH", "wait 100", "dump"])
+    check("CAT, DOG, GRAND PIANO, RHODES; the FM-1's last sound before them; PATCH: the start sound",
           [x["sound"] for x in d[:5]] == ["GRAND PIANO", "CAT", "DOG", "GRAND PIANO", "RHODES"] and d[6]["sound"] == "GRAND PIANO", [x["sound"] for x in d])
     # every key and pad: something is heard, and nothing hangs
     keys = [n + str(o) for o in range(3, 6) for n in ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")] + ["C6"]
@@ -542,7 +544,7 @@ def t_pets():
         r = list(ex.map(twice, [(i, k) for i in (0, 1) for k in ("C3", "A3", "D4", "F4", "B4", "E5", "C6")]))
     check("the same key gives the same call again; every meow is short", all(x[3] < .25 for x in r) and all(.2 < x[2] < .75 for x in r if not x[0]), r)
     d, _ = run(["wait 1500", *CAT, "sbtn PLAY", "wait 300", pad("MAJ"), "skey C4 100", pad("MAJ", 0), "wait 60", "dump", pad("KICK"), "wait 40", "dump",
-                "skey C4 0", "sbtn PATCH", "wait 100", "dump", *CAT, "sbtn PARA", "wait 100", "dump", "sbtn PATCH", "dump",
+                "skey C4 0", "sbtn PATCH", "wait 100", "dump", *CAT, "sbtn PARA", "wait 100", "dump", "sbtn PATCH", "wait 100", "dump",
                 *CAT, "sbtn ARP", "skey E4 90", "wait 1500", "skey E4 0", "sbtn ARP", "shold REPEAT down", "skey C5 90", "wait 900", "skey C5 0", "shold REPEAT up", "wait 3300", "dump"])
     check("a cat choir with a chord pad, over the rhythm", d[0]["voices"][0] >= 3 and d[0]["play"]["rhythm"] == "on", d[0]["text"])
     check("PATCH ends every call at once", d[2]["voices"][0] == 0, d[2]["voices"])
@@ -589,7 +591,7 @@ def t_sustain():
           list(d[3]["popup"][:2]) in (["Sustain", "Off"], ["", ""]) and d[1]["hits"] == d[0]["hits"], (v, d[1]["popup"], d[3]["popup"]))
     d, _ = run([*go, pad("BELL"), "wait 100", *key("C4"), "wait 700", "dump", pad("BELL", 0), "wait 700", "dump", *key("C4"), "wait 700", "dump"])
     check("held, it is a pedal", [x["voices"][0] for x in d] == [1, 0, 0], [x["voices"] for x in d])
-    d, _ = run([*go, *tap, *key("C4"), "sbtn PATCH", "wait 700", "dump", *key("C4"), "wait 1500", "sbtn <", "dump", *tap, "dump", *CAT, "sbtn <", *key("C4"), "wait 900", "dump"])
+    d, _ = run([*go, *tap, *key("C4"), "sbtn PATCH", "wait 700", "dump", *key("C4"), "wait 1500", "sbtn <", "dump", *tap, "dump", "sbtn >", "wait 100", *key("C4"), "wait 900", "dump"])
     check("PATCH ends it; with another sound the pad is the bell; back at the piano it is off", d[0]["voices"][0] == 0 and d[1]["voices"][0] == 0 and d[2]["hits"] != d[1]["hits"] and
           d[3]["voices"][0] == 0, [(x["sound"], x["voices"], x["hits"]) for x in d])
     d, _ = run([*go, *tap, *[w for r in range(4) for k in ("C3", "E3", "G3", "B3", "D4", "F#4", "A4", "C5", "E5") for w in key(k)], "wait 300", "dump", *tap, "wait 900", "dump"])
@@ -852,8 +854,8 @@ def t_easy():
     """0.6: the sound's number and name large, the sheets of the banks, a tap on the kept chord's pad, the scale after PATCH."""
     tap = lambda n: [pad(n), "wait 80", pad(n, 0), "wait 120"]
     key = ["skey C4 90", "wait 120", "dump", "skey C4 0", "wait 200"]
-    d, _ = run(["wait 1000", POLY, "sbtn >", "wait 60", "dump", "sbtn SCALE", "sturn K2 8", "wait 60", "dump", "sturn K7 2", "wait 60", "sbtn PATCH",
-                "sturn K2 1", "sturn K2 -1", "wait 60", "dump", "sbtn SCALE", "wait 60", "dump", "sbtn PATCH", "sbtn CHORD", "wait 100",
+    d, _ = run(["wait 1000", POLY, "sbtn >", "wait 60", "dump", "sbtn SCALE", "sturn K2 8", "wait 60", "dump", "sturn K7 2", "wait 60", "sbtn PATCH", "wait 100",
+                "sturn K2 1", "sturn K2 -1", "wait 60", "dump", "sbtn SCALE", "wait 60", "dump", "sbtn PATCH", "wait 100", "sbtn CHORD", "wait 100",
                 *key, *tap("MIN"), *key, *tap("MIN"), *key, *tap("MIN"), *key, *tap("MAJ"), *key,
                 pad("MAJ"), "wait 60", *key, pad("MAJ", 0), "wait 100", *key, pad("MAJ"), "wait 900", pad("MAJ", 0), "wait 100", *key])
     check("the sound: its number and its name", d[0]["popup"][0] == "Sound" and d[0]["popup"][1].startswith("031 "), d[0]["popup"])
@@ -1020,7 +1022,7 @@ def t_flash():
         img[0xAF000:0xAF010] = b"SMK37DATACHORAL\0"
         with open(f, "wb") as o:
             o.write(img)
-        a, _ = run(["wait 500", "sbtn GLOBE", "sturn K5 2", "wait 3000", "sbtn PATCH", "sbtn OCT+", "wait 3000", "dump"], f)
+        a, _ = run(["wait 500", "sbtn GLOBE", "sturn K5 2", "wait 3000", "sbtn PATCH", "wait 100", "sbtn OCT+", "wait 3000", "dump"], f)
         now = open(f, "rb").read()
         safe = [(0, 0x9D000), (0xBB000, 0xEB000), (0xF4000, 0x100000)]
         check("first start over random data and a full session: program, update, calibration, stock areas as before",
@@ -1090,7 +1092,7 @@ def t_tour():
         e, _ = run(["wait 1500", "dump"], fl, tour=True)
         os.remove(fl)
         run(["wait 1500", "sturn K7 1", "wait 9000"], fl)
-        g, _ = run(["wait 1500", "dump", "sbtn GLOBE", "wait 1500", "dump", "sbtn PATCH", "shold GLOBE down", "wait 700", "dump", "wait 400", "dump", "shold GLOBE up", "sbtn PATCH", "wait 60", "dump",
+        g, _ = run(["wait 1500", "dump", "sbtn GLOBE", "wait 1500", "dump", "sbtn PATCH", "wait 100", "shold GLOBE down", "wait 700", "dump", "wait 400", "dump", "shold GLOBE up", "sbtn PATCH", "wait 100", "dump",
                     "shold GLOBE down", "wait 1100", "shold GLOBE up", "shold GLOBE down", "wait 1100", "shold GLOBE up", "dump", "shold GLOBE down", "wait 1100", "shold GLOBE up", "sbtn REC", "wait 100", "skey C4 90",
                     "skey C4 0", "wait 100", "sbtn PATCH", "wait 100", "dump"], fl, tour=True)
     finally:
@@ -1113,7 +1115,7 @@ def t_tour():
 def t_tabs():
     """The bottom fields carry their knobs, the head line the buttons < and > (0.12)."""
     pg = [["sbtn FX"], ["sbtn SEQ"], ["sbtn GLOBE"], ["shold ARP down", "wait 700", "shold ARP up"]]
-    s = ["wait 1000", "shot home"] + [w for i, p in enumerate(pg) for w in (*p, "wait 1600", f"shot p{i}", "sbtn PATCH", "wait 60")]
+    s = ["wait 1000", "shot home"] + [w for i, p in enumerate(pg) for w in (*p, "wait 1600", f"shot p{i}", "sbtn PATCH", "wait 100")]
     home, _ = run(s, at=(8, 6))
     k5, _ = run(s, at=(22, 197))
     k7, _ = run(s, at=(142, 197))
@@ -1411,9 +1413,254 @@ def t_sides():
     check("the kick's tail is a tone, no noise under it", r[0] < .03 and r[2] < .08, [round(x, 3) for x in r])
 
 
+def t_distsmooth():
+    """Distortion fader slowly from 30 to 0: smooth 10 ms windows, and dry level at the end."""
+    def rec(sweep):
+        s = ["wait 1500", "sturn K1 22", "sfader 4 0", POLY]
+        if sweep:
+            s += ["sfader 2 39"]
+        s += ["wait 200", "skey C4 90", "wait 400", "wav on"]
+        if sweep:
+            s += ["wait 100"]
+            for v in range(29, -1, -1):
+                s += [f"sfader 2 {(v * 127 + 99) // 100}", "wait 60"]
+            s += ["wait 600"]
+        else:
+            s += ["wait 2500"]
+        s += ["wav off", "skey C4 0"]
+        return run(s, None, True)[1][::2]
+    with ThreadPoolExecutor(2) as ex:
+        a, b = list(ex.map(rec, (True, False)))
+    W = 441
+    win = [0.5 - 0.5 * math.cos(2 * math.pi * i / W) for i in range(W)]
+    lv, df = [], []
+    for i in range(0, len(a) - W - 1, W):
+        e = sum(w * x * x for w, x in zip(win, a[i:i + W])) + 1
+        d = sum(w * (y - x) ** 2 for w, x, y in zip(win, a[i:i + W], a[i + 1:i + W + 1])) + 1
+        lv.append(10 * math.log10(e))
+        df.append(10 * math.log10(d))
+    jl = max(abs(y - x) for x, y in zip(lv, lv[1:]))
+    jd = max(abs(y - x) for x, y in zip(df, df[1:]))
+    end_db = abs(10 * math.log10((sum(x * x for x in a[-8820:]) + 1) / (sum(x * x for x in b[-8820:]) + 1)))
+    print(f"  distortion 30..0: largest jump level {jl:.3f} dB, diff {jd:.3f} dB, end {end_db:.3f} dB")
+    check("distortion 30..0: active at 30, smooth level and diff-energy across 10 ms windows",
+          a[:4410] != b[:4410] and jl < 0.5 and jd < 1.2, (round(jl, 3), round(jd, 3)))
+    check("distortion 30..0: end level matches dry within 0.3 dB", end_db < 0.3, round(end_db, 3))
+
+
+def t_bassalone():
+    """OCT- held 0.6 s on HOME: bass alone on the keys, two octaves down, mono, K4 picks the bass sound."""
+    pg = lambda x, p: [int(n) for n in re.search(rf"part {p} gated:([ \d]*)", x["text"])[1].split()]
+    oct_of = lambda x: int(re.search(r"octave (-?\d+)", x["text"])[1])
+    bass_of = lambda x: re.search(r"bass (.*?) \(", x["text"])[1]
+    hold_oct = ["shold OCT- down", "wait 750", "shold OCT- up", "wait 60"]
+    s = ["wait 1200", "dump",                                                            # 0: start
+         *hold_oct, "dump",                                                              # 1: bass alone on
+         "skey C4 90", "wait 60", "dump",                                                # 2: C4 -> bass 36 (C2)
+         "skey E4 90", "wait 60", "dump",                                                # 3: second key E4 -> bass 40
+         "skey E4 0", "wait 60", "dump",                                                 # 4: release E4 -> back to 36
+         "skey C4 0", "wait 60", "dump",                                                 # 5: release C4 -> silent
+         pad("MAJ"), "wait 60", "dump",                                                  # 6: chord pad alone -> silent
+         "skey C4 90", "wait 60", "dump",                                                # 7: chord pad + key -> still 36
+         "skey C4 0", pad("MAJ", 0), "wait 60",
+         pad("KICK", 120), "wait 40", "dump", pad("KICK", 0), "wait 60",                 # 8: drum pad sounds
+         "sturn K4 1", "wait 100", "dump",                                               # 9: K4 changes bass sound
+         "sbtn >", "wait 100", "dump",                                                   # 10: > changes bass sound
+         "sbtn OCT+", "skey C4 90", "wait 60", "dump", "skey C4 0", "sbtn OCT-",         # 11: OCT+ shifts to 48
+         "sbtn ARP", "skey C4 90", "wait 300", "dump", "skey C4 0", "sbtn ARP",          # 12: ARP does not play
+         "skey C4 90", "wait 60", *hold_oct, "wait 60", "dump",                          # 13: off while key held
+         "skey C4 0", "wait 100", "dump",                                                # 14: nothing hangs
+         *hold_oct, "skey C4 90", "wait 60", "sbtn PATCH", "wait 100", "dump",           # 15: PATCH ends mode
+         "skey C4 0", "wait 100", "skey C4 90", "wait 60", "dump", "skey C4 0",          # 16: chord part again
+         "sbtn OCT-", "sbtn OCT-", "sbtn OCT-", "wait 60", "dump",                       # 17: at limit -3
+         *hold_oct, "dump",                                                              # 18: on at -3 keeps -3
+         *hold_oct, "dump"]                                                              # 19: off at -3 keeps -3
+    d, _ = run(s)
+    check("bass alone: OCT- hold turns it on, LED lit, octave unchanged",
+          d[1]["popup"] == ("Bass alone", "On") and "OCT-" in lit(d[1]) and oct_of(d[1]) == 0,
+          (d[1]["popup"], lit(d[1]), oct_of(d[1])))
+    check("bass alone: one note on bass part two octaves down, none on chord part",
+          pg(d[2], 0) == [] and pg(d[2], 1) == [36] and d[2]["gated"] == [36], (pg(d[2], 0), pg(d[2], 1)))
+    check("bass alone: mono last-key priority and return to first key, then silent",
+          pg(d[3], 0) == [] and pg(d[3], 1) == [40] and pg(d[4], 1) == [36] and not d[5]["gated"],
+          [x["gated"] for x in d[3:6]])
+    check("bass alone: chord pads silent, held chord pad still gives one bass note",
+          not d[6]["gated"] and pg(d[7], 0) == [] and pg(d[7], 1) == [36], (d[6]["gated"], d[7]["gated"]))
+    check("bass alone: drum pads still sound", d[8]["now"] - d[8]["hits"][0] < 80, (d[8]["now"], d[8]["hits"]))
+    check("bass alone: K4 and > change the bass sound, chord sound stays",
+          bass_of(d[9]) != bass_of(d[0]) and bass_of(d[10]) != bass_of(d[9]) and
+          d[9]["sound"] == d[0]["sound"] and d[10]["sound"] == d[0]["sound"],
+          [(x["sound"], bass_of(x)) for x in (d[0], d[9], d[10])])
+    check("bass alone: OCT+ shifts note, ARP does not play while keeping its light",
+          pg(d[11], 1) == [48] and pg(d[12], 0) == [] and pg(d[12], 1) == [36] and "ARP" in lit(d[12]),
+          (d[11]["gated"], d[12]["gated"], lit(d[12])))
+    check("bass alone: OCT- hold off moves held key cleanly, octave unchanged, nothing hangs",
+          d[13]["popup"] == ("Bass alone", "Off") and "OCT-" not in lit(d[13]) and oct_of(d[13]) == 0 and
+          pg(d[13], 1) == [] and pg(d[13], 0) == [60] and not d[14]["gated"],
+          (d[13]["popup"], oct_of(d[13]), d[13]["gated"], d[14]["gated"]))
+    check("bass alone: PATCH ends it with no hanging note, chord part plays again",
+          not d[15]["gated"] and "OCT-" not in lit(d[15]) and pg(d[16], 0) == [60] and pg(d[16], 1) == [],
+          (d[15]["gated"], lit(d[15]), d[16]["gated"]))
+    check("bass alone: long press at octave limit -3 leaves octave at -3",
+          oct_of(d[17]) == -3 and oct_of(d[18]) == -3 and d[18]["popup"] == ("Bass alone", "On") and
+          oct_of(d[19]) == -3 and d[19]["popup"] == ("Bass alone", "Off"),
+          [(oct_of(x), x["popup"]) for x in d[17:20]])
+
+
+def t_patch():
+    """PATCH tap on release (START SND), held 0.6 s (HELD SND as guest), held again (back with tweak), scroll from guest,
+    GLOBE page 4 settings START SND / HELD SND, and power-off behaviour."""
+    hold = ["shold PATCH down", "wait 700", "shold PATCH up", "wait 100"]
+    atk = lambda x: re.search(r"chord attack .*", x["text"])[0]
+    algo = lambda x: re.search(r"algo .* octave -?\d+", x["text"])[0]      # (Glide is each sound's own)
+    setup = [POLY, "sbtn SCALE", "sturn K7 3", "sbtn OCT+", "sbtn CHORD", pad("MIN"), "wait 40", pad("MIN", 0),
+             "sfader 3 80", "sbtn KNOBBANK", "sturn K6 6", "sbtn KNOBBANK", "wait 100"]
+    d, _ = run(["wait 1500", *setup, "dump",                                                          # 0: tweaked POLY KEYS
+                "shold PATCH down", "wait 200", "dump", "shold PATCH up", "wait 100", "dump",         # 1: held <0.6s, 2: tap released
+                *setup, "dump",                                                                       # 3: tweaked POLY KEYS again
+                "shold PATCH down", "wait 700", "dump", "shold PATCH up", "wait 100", "dump",         # 4: guest while held, 5: after release
+                "sbtn KNOBBANK", "sturn K6 -4", "sbtn KNOBBANK", "wait 100",                          # (tweak on guest must not overwrite)
+                *hold, "dump",                                                                        # 6: back to POLY KEYS with tweak
+                "sbtn FX", "wait 60", *hold, "dump",                                                  # 7: held from FX -> HOME + SYNC LEAD
+                *hold, "dump",                                                                        # 8: back to POLY KEYS
+                *hold, "sbtn >", "wait 100", "dump",                                                  # 9: scrolled on from guest
+                *hold, "dump",                                                                        # 10: held brings POLY KEYS back once
+                *hold, "dump",                                                                        # 11: held again brings SYNC LEAD guest
+                "sbtn PATCH", "wait 100", "dump",                                                     # 12: tap ends guest
+                *hold, "dump"])                                                                       # 13: no way back -> SYNC LEAD guest
+    check("PATCH tap acts on release, not press; resets to start sound",
+          d[1]["sound"] == "POLY KEYS" and "SCALE" in lit(d[1]) and "OCT+" in lit(d[1]) and
+          d[2]["sound"] == "GRAND PIANO" and d[2]["popup"] == ("Start", "GRAND PIANO") and lit(d[2]) == {"FX"},
+          (d[1]["sound"], lit(d[1]), d[2]["sound"], d[2]["popup"], lit(d[2])))
+    check("PATCH held 0.6 s: SYNC LEAD as guest, nothing else changes",
+          d[4]["sound"] == "SYNC LEAD" and d[4]["popup"] == ("SYNC LEAD", "Hold PATCH: back") and
+          d[5]["sound"] == "SYNC LEAD" and lit(d[5]) == lit(d[3]) and d[5]["play"]["fx"] == d[3]["play"]["fx"] and
+          algo(d[5]) == algo(d[3]) and d[5]["levels"] == d[3]["levels"] and d[5]["hands"] == d[3]["hands"],
+          (d[4]["sound"], d[4]["popup"], d[5]["sound"], lit(d[3]), lit(d[5])))
+    check("PATCH held again: earlier sound is back with its unsaved tweak",
+          d[6]["sound"] == "POLY KEYS" and atk(d[6]) == atk(d[3]) and lit(d[6]) == lit(d[3]) and
+          d[6]["play"]["fx"] == d[3]["play"]["fx"],
+          (d[6]["sound"], atk(d[3]), atk(d[6])))
+    check("PATCH held from FX goes to HOME first and brings the guest; held again goes back",
+          d[7]["screen"] == "HOME" and d[7]["sound"] == "SYNC LEAD" and d[8]["sound"] == "POLY KEYS" and atk(d[8]) == atk(d[3]),
+          (d[7]["screen"], d[7]["sound"], d[8]["sound"]))
+    check("scrolling from the guest chooses it; PATCH held still returns once with tweak; tap ends guest",
+          d[9]["sound"] not in ("SYNC LEAD", "POLY KEYS") and d[10]["sound"] == "POLY KEYS" and atk(d[10]) == atk(d[3]) and
+          d[11]["sound"] == "SYNC LEAD" and d[12]["sound"] == "GRAND PIANO" and d[13]["sound"] == "SYNC LEAD",
+          [x["sound"] for x in d[9:]])
+    fl = tempfile.mktemp()
+    glo4 = ["sbtn GLOBE", "wait 60", *["sbtn >", "wait 40"] * 4]
+    try:
+        a, _ = run(["wait 1500", *glo4, "sturn K6 -1", "sturn K7 1", "wait 60", "sbtn GLOBE", "wait 60",
+                    POLY, "sbtn KNOBBANK", "sturn K6 6", "sbtn KNOBBANK", "wait 2500", "dump",        # 0: POLY KEYS + tweak saved
+                    *hold, "wait 2500", "dump"], fl)                                                  # 1: guest H1 active at power-off
+        h1 = a[1]["sound"]
+        b, _ = run(["wait 1500", "dump",                                                              # 0: earlier sound + tweak back
+                    *hold, "dump",                                                                    # 1: HELD SND kept over power-off
+                    "sbtn PATCH", "wait 100", "dump",                                                 # 2: START SND kept over power-off
+                    *hold, "sbtn PARA", "wait 100", "sbtn PARA", "wait 2500", "dump"], fl)            # 3: opening editor chose guest H1
+        c, _ = run(["wait 1500", "dump",                                                              # 0: H1 stayed chosen over power-off
+                    *hold, "dump"], fl)                                                               # 1: already chosen, no way back
+    finally:
+        os.path.exists(fl) and os.remove(fl)
+    check("power-off while guest is active brings back the earlier sound and its tweak",
+          h1 not in ("SYNC LEAD", "POLY KEYS", "GRAND PIANO") and b[0]["sound"] == "POLY KEYS" and atk(b[0]) == atk(a[0]),
+          (h1, b[0]["sound"], atk(a[0]), atk(b[0])))
+    check("START SND and HELD SND work and survive power-off",
+          b[1]["sound"] == h1 and b[2]["sound"] == "RHODES" and b[2]["popup"] == ("Start", "RHODES"),
+          (h1, b[1]["sound"], b[2]["sound"], b[2]["popup"]))
+    check("opening the editor makes the guest the chosen sound; PATCH held when already chosen says so",
+          b[3]["sound"] == h1 and c[0]["sound"] == h1 and c[1]["sound"] == h1 and
+          c[1]["popup"] == (h1, "Already chosen"),
+          (b[3]["sound"], c[0]["sound"], c[1]["sound"], c[1]["popup"]))
+
+
+def t_sixteen():
+    """The round's drums on sixteen steps: NOTE REPEAT switches 8 / 16 (cf_round.c, cf_smkd.c)."""
+    hit = lambda n: [pad(n), "wait 30", pad(n, 0)]
+    look = ["wait 80", "dump", "pat"]
+    # 8 steps at first: a hit in the middle of a step goes to a step; 16: goes to the second half and sounds once a round
+    d, _ = run(["wait 1000", "sbtn REC", "wait 60", "dump",                                                            # 0
+                "skey C4 90", "wait 30", "skey C4 0", "wait 115", *hit("KICK"), "wait 60", "dump",                     # 1
+                "sbtn PLAY", "wait 60", "sbtn REPEAT", "wait 60", "dump",                                              # 2
+                "skey C4 90", "wait 30", "skey C4 0", "wait 75", pad("KICK"), "wait 20", "dump",                       # 3 (before mid)
+                "wait 10", pad("KICK", 0), "wait 60", "dump", *["wait 50", "dump"] * 104])                             # 4..108
+    check("16 steps: starts at 8, hit in the middle lands on a step", "REPEAT" not in lit(d[0]) and
+          sum(x.count("1") for x in d[1]["round"]["drums"]) == 1 and all(x == "0000" for x in d[1]["round"]["half"]), d[1]["round"])
+    check("NOTE REPEAT switches to 16 steps with its light and message", "REPEAT" in lit(d[2]) and d[2]["popup"] == ("Drums", "16 steps"),
+          (lit(d[2]), d[2]["popup"]))
+    t = sorted({x["hits"][0] for x in d[3:] if x["hits"][0] > d[2]["now"]})
+    gap = [y - x for x, y in zip(t, t[1:])]
+    check("with 16, hit in the middle goes to the second half and sounds once a round", d[4]["round"]["half"][0] == "1000" and
+          all(x == "0000" for x in d[4]["round"]["drums"]) and len(gap) >= 2 and all(2320 <= g <= 2480 for g in gap), (d[4]["round"], gap))
+    # all sixteen filled; the switch stays for the next round; back to 8 keeps half hits sounding
+    fill = [w for _ in range(48) for w in (pad("KICK"), "wait 30", pad("KICK", 0), "wait 110")]
+    d, _ = run(["wait 1000", "sbtn REC", "wait 60", "sbtn REPEAT", "wait 60", *fill, "wait 60", "dump",                 # 0
+                "sbtn REC", "wait 100", "dump", "sbtn REC", "wait 100", "dump",                                        # 1 2
+                "skey C4 90", "wait 30", "skey C4 0", "wait 60", *hit("KICK"), "wait 60", "dump",                     # 3
+                "sbtn REPEAT", "wait 60", "dump", *["wait 60", "dump"] * 45])                                          # 4 5..49
+    check("both halves of all eight steps can be filled", d[0]["round"]["drums"] == ["1000"] * 8 and
+          d[0]["round"]["half"] == ["1000"] * 8, d[0]["round"])
+    check("the 16-step switch stays for the next round", "REPEAT" not in lit(d[1]) and "REPEAT" in lit(d[2]) and
+          d[3]["round"]["half"][0] == "1000", (lit(d[1]), lit(d[2]), d[3]["round"]))
+    t8 = sorted({x["hits"][0] for x in d[4:] if x["hits"][0] > d[3]["hits"][0]})
+    check("back to 8 steps: message, light off, existing half hits stay and sound", "REPEAT" not in lit(d[4]) and
+          d[4]["popup"] == ("Drums", "8 steps") and d[4]["round"]["half"][0] == "1000" and len(t8) >= 1, (d[4]["popup"], t8))
+    # FAST and speed changes: no half lost, none struck twice (KICK on step 0, SNARE on its second half)
+    poll = lambda n: [w for _ in range(n) for w in ("wait 20", "dump")]
+    d, _ = run(["wait 1000", "sbtn REC", "wait 60", "sbtn REPEAT", "wait 60",
+                *hit("KICK"), "wait 60", *hit("SNARE"), "wait 60", "dump",                                             # 0
+                "wait 2000", *poll(16), "sturn K8 -10", *poll(12),                                                     # slows right past mid
+                "sturn K8 15", *poll(120), pad("TOM"), *poll(110), pad("TOM", 0), *poll(130)])
+    ks = sorted({x["hits"][0] for x in d[1:] if x["hits"][0] > d[0]["hits"][0]})
+    ss = sorted({x["hits"][1] for x in d[1:] if x["hits"][1] > d[0]["hits"][1]})
+    ev = sorted([(u, "K") for u in ks] + [(u, "S") for u in ss])
+    kgap = [y - x for x, y in zip(ks, ks[1:])]
+    check("FAST and speed changes lose no half and strike none twice", d[0]["round"]["drums"][0] == "1000" and
+          d[0]["round"]["half"][0] == "0100" and len(ks) >= 4 and len(ss) >= 4 and ev[0][1] == "K" and
+          all(a[1] != b[1] for a, b in zip(ev, ev[1:])) and min(kgap) < 1300, (ev, kgap))
+    # kept as a pattern: second-half hits land on the odd places of the 16-step grid
+    d, _ = run(["wait 1000", "sbtn REC", "wait 60", "sbtn REPEAT", "wait 60",
+                "skey C4 90", "wait 30", "skey C4 0", "wait 60", *hit("KICK"), "wait 510", *hit("SNARE"), "wait 60",
+                "dump", "sbtn SEQ", *look, "wait 2500", "dump"])
+    r, a = d[0]["round"], notes(d[1])
+    check("kept as a pattern: second-half hits are at the odd places", r["half"][0] == "1000" and r["half"][2] == "0100" and
+          [h[:2] for h in a["hits"]] == [(0, 1), (1, 5)] and d[1]["pat"]["play"] == 1 and max(d[2]["hits"][:2]) > d[1]["now"],
+          (r, a["hits"], d[2]["hits"]))
+
+
+def t_roundspeed():
+    """The round's echo does not pitch-bend when K8 turns the speed: fades out, jumps, fades in (cf_fx.c). Its time has
+    coarse steps, so a long slow turn may have a few jumps; a glide would move it in every half buffer."""
+    def go(echo):
+        turn = ([w for _ in range(13) for w in ("sturn K8 3", "wait 80", "dump")] +
+                [w for _ in range(17) for w in ("sturn K8 -3", "wait 80", "dump")])
+        s = ["wait 1500", "sturn K1 20", "sbtn REC", "wait 100", "sfader 1 0", "sfader 2 0", "sfader 4 0", "sturn K7 -2",
+             f"sfader 3 {echo}", "wait 60", "skey C4 90", "wait 40", "skey C4 0", "wait 2300", "dump", "wav on",
+             *turn, "wait 2000", "dump", "wav off"]
+        return run(s, None, True)
+    with ThreadPoolExecutor(2) as ex:
+        (da, wa), (db, wb) = list(ex.map(go, (100, 0)))
+    rms = lambda q: (sum(x * x for x in q) / len(q)) ** .5 if q else 0.0
+    m = [x["delay"][1] for x in da[1:]]
+    check("round speed: the echo's time never glides, it jumps a few times", max(m) <= 1 and 1 <= sum(m) <= 8 and
+          da[-1]["delay"][0] > da[0]["delay"][0] + 4000, (m, da[0]["delay"], da[-1]["delay"]))
+    la, lb = wa[-2 * 70560::2], wb[-2 * 70560::2]                               # the last 1.6 s: between the notes
+    q = [i for i in range(0, 69678, 882) if rms(lb[i:i + 882]) < 40]
+    end_a, end_b = rms([x for i in q for x in la[i:i + 882]]), rms([x for i in q for x in lb[i:i + 882]])
+    check("round speed: the notes go on, and the echo is back after the turn", len(q) >= 20 and end_a > end_b + 50 and
+          max(abs(x) for x in wa[70560:211680]) > 500 and max(map(abs, wa)) < 32767, (len(q), round(end_a, 1), round(end_b, 1)))
+    # outside the round, changing delay time still glides
+    e, _ = run(["wait 1500", "sbtn FX", *["sbtn >", "wait 50"] * 4, "sturn K5 1", "wait 50",
+                "skey C4 90", "wait 60", "skey C4 0", "dump", "sturn K6 10", "wait 400", "dump"])
+    check("outside the round: delay time still glides", e[1]["delay"][0] > e[0]["delay"][0] and e[1]["delay"][1] > 10,
+          [x["delay"] for x in e])
+
+
 if __name__ == "__main__":
     T = (t_main, t_keys, t_pads, t_buttons, t_arp, t_knobs, t_easy, t_sheet, t_glide, t_sndglide, t_rcolors, t_seq, t_record, t_round, t_pedal_loop, t_wheels, t_sound, t_pets, t_piano, t_sustain, t_single, t_level, t_volume, t_keep, t_modjob, t_press, t_drums, t_rmenu, t_padsens, t_chordnames, t_fade, t_mix, t_limiter, t_rows, t_sqarp, t_colors, t_notes, t_hits, t_jack, t_pages, t_sides, t_flash,
-         t_tour, t_tabs, t_pats, t_first_bar, t_copy, t_surprise, t_keep_round)
+         t_tour, t_tabs, t_pats, t_first_bar, t_copy, t_surprise, t_keep_round, t_distsmooth, t_bassalone, t_patch,
+         t_sixteen, t_roundspeed)
     miss = {n for n in globals() if n.startswith("t_")} - {t.__name__ for t in T} | {"t_" + n for n in NAMES if n != "quick"} - {t.__name__ for t in T}
     if miss:                                      # (a test that is not in the list, or a name that is none: it would pass without a run)
         raise SystemExit(f"never run: {sorted(miss)}")

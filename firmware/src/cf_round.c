@@ -20,13 +20,13 @@ typedef struct { uint8_t n, key[3], vel; uint16_t born, skip, wear; } rnd_step_t
 typedef struct { uint8_t vel; uint16_t born, skip, wear; } rnd_hit_t;   /* (vel 0: none) */
 static struct {
     volatile uint8_t stays, fast, mix, lev, kit; /* the sounds stay; double speed; mixed steps; the drums 0..100 %; kit */
-    volatile uint8_t arp;                        /* a step's notes one after the other (rnd_arp) */
+    volatile uint8_t arp, dsix;                  /* a step's notes one after the other (rnd_arp); drums on 16 steps */
     volatile uint16_t bpm, ms;                   /* two steps a beat; how long a note sounds */
-    uint8_t on, run, was, i, pi, nx;             /* the mode; it goes round; stays before; the step now, before, next */
+    uint8_t on, run, was, i, pi, nx, mid;        /* mode; goes round; stays before; step now, before, next; half done */
     uint16_t n, wear;                            /* steps since the start; how much all have worn since then */
     uint32_t pos, plen, seed;                    /* samples since this step began; the step before's length */
     rnd_step_t t[RND_N];
-    rnd_hit_t d[RND_N][4];
+    rnd_hit_t d[2u * RND_N][4];
     uint8_t an, ag;                              /* the arpeggio in this step: its notes sounded so far, 0 none; loud */
     struct { uint8_t note; uint32_t left; } off[RND_NOFF];   /* the notes sounding: samples left, 0 none */
 } rnd = {.lev = 100, .bpm = 100, .ms = 360};
@@ -42,11 +42,13 @@ static uint32_t rnd_loud(uint32_t wear)          /* 0..128 */
     uint32_t a = (uint16_t)(rnd.wear - wear);
     return rnd.stays || a < RND_LOUD ? 128u : a >= RND_GONE ? 0u : 128u - (a - 2816u) / 10u;
 }
-static uint32_t rnd_count(void)                  /* the sounds in it: steps with notes, drum hits */
+static uint32_t rnd_count(void)                  /* the sounds in it (at most 13: rnd_tick's rule) */
 {
     uint32_t i, k, c = 0;
-    for (i = 0; i < RND_N; i++)
-        for (c += rnd.t[i].n != 0, k = 0; k < 4u; k++)
+    for (i = 0; i < RND_N && c < 13u; i++)
+        c += rnd.t[i].n != 0;
+    for (i = 0; i < 2u * RND_N && c < 13u; i++)
+        for (k = 0; k < 4u && c < 13u; k++)
             c += rnd.d[i][k].vel != 0;
     return c;
 }
@@ -69,8 +71,8 @@ static void rnd_clear(void)
 static void rnd_mode(int on)
 {
     rnd_clear();
-    rnd.on = (uint8_t)on;
-    rnd.fast = rnd.mix = rnd.arp = rnd.an = 0;
+    rnd.on = cfx_rnd = (uint8_t)on;
+    rnd.fast = rnd.mix = rnd.arp = rnd.an = rnd.mid = 0;
     rnd.stays = rnd.was = 1;
 }
 static void rnd_note(uint32_t note, uint32_t vel)
@@ -100,6 +102,7 @@ static void rnd_start(uint32_t i, uint32_t age)
     rnd.nx = (uint8_t)(rnd.mix ? rnd_rand() : (i + 1u) % RND_N);
     rnd.pos = age;
     rnd.plen = 0;
+    rnd.mid = 0;
 }
 /* the step a press belongs to, age samples ago: the nearest, before or after; its count to *n */
 static uint32_t rnd_near(uint32_t age, uint16_t *n)
@@ -143,13 +146,46 @@ static void rnd_key(uint32_t k, uint32_t vel, uint32_t age)
     s->born = s->skip = n;
     s->wear = rnd.wear;
 }
+/* the drum slot (0..15) a press belongs to, age samples ago; its half-step count to *hn */
+static uint32_t rnd_dnear(uint32_t age, uint16_t *hn)
+{
+    int32_t t, len;
+    if (!rnd.dsix) {
+        uint16_t n;
+        uint32_t at = rnd_near(age, &n);
+        *hn = (uint16_t)(n * 2u);
+        return at * 2u;
+    }
+    if (!rnd.run)
+        rnd_start(0, age > SMK_LATE ? age - SMK_LATE : 0u);
+    t = (int32_t)rnd.pos - (int32_t)age;
+    len = (int32_t)rnd_len();
+    if (4 * t >= 3 * len) {
+        *hn = (uint16_t)(rnd.n * 2u + 2u);
+        return rnd.nx * 2u;
+    }
+    if (4 * t >= len) {
+        *hn = (uint16_t)(rnd.n * 2u + 1u);
+        return rnd.i * 2u + 1u;
+    }
+    if (rnd.plen && t < 0 && -4 * t > 3 * (int32_t)rnd.plen) {
+        *hn = (uint16_t)(rnd.n * 2u - 2u);
+        return rnd.pi * 2u;
+    }
+    if (rnd.plen && t < 0 && -4 * t > (int32_t)rnd.plen) {
+        *hn = (uint16_t)(rnd.n * 2u - 1u);
+        return rnd.pi * 2u + 1u;
+    }
+    *hn = (uint16_t)(rnd.n * 2u);
+    return rnd.i * 2u;
+}
 static void rnd_drum(uint32_t d, uint32_t vel)
 {
-    uint16_t n;
-    rnd_hit_t *h = &rnd.d[rnd_near(SMK_LATE, &n)][d & 3u];
+    uint16_t hn;
+    rnd_hit_t *h = &rnd.d[rnd_dnear(SMK_LATE, &hn)][d & 3u];
     rnd_hit(d, vel);
     h->vel = (uint8_t)(vel ? vel : 1u);
-    h->born = h->skip = n;
+    h->born = h->skip = hn;
     h->wear = rnd.wear;
 }
 /* a step's pad: a full one goes, an empty one gets a surprise */
@@ -233,6 +269,20 @@ static void rnd_arp(void)
     rnd.an++;
     rnd_note(s->n == 1u ? v[0] + 12u : v[k == 3u ? 1u : k], rnd.ag);
 }
+static void rnd_drums(uint32_t at, uint16_t hn)
+{
+    uint32_t k;
+    for (k = 0; k < 4u; k++) {
+        rnd_hit_t *h = &rnd.d[at][k];
+        if (h->vel && h->skip != hn) {
+            uint32_t g = rnd_loud(h->wear);
+            if (g)
+                rnd_hit(k, h->vel * g >> 7);
+            else
+                h->vel = 0;
+        }
+    }
+}
 static void rnd_tick(uint32_t n)                 /* every audio block */
 {
     uint32_t k, len, any;
@@ -245,17 +295,22 @@ static void rnd_tick(uint32_t n)                 /* every audio block */
             if (!rnd.off[k].left)
                 cfp_off(0, rnd.off[k].note);
         }
-    if (rnd.was && !rnd.stays)                   /* (they fade: from now on) */
-        for (k = 0; k < RND_N; k++) {
+    if (rnd.was && !rnd.stays) {                 /* (they fade: from now on) */
+        for (k = 0; k < RND_N; k++)
             rnd.t[k].wear = rnd.wear;
+        for (k = 0; k < 2u * RND_N; k++)
             rnd.d[k][0].wear = rnd.d[k][1].wear = rnd.d[k][2].wear = rnd.d[k][3].wear = rnd.wear;
-        }
+    }
     rnd.was = rnd.stays;
     if (!rnd.run)
         return;
     rnd.pos += n;
     len = rnd_len();
     if (rnd.pos < len) {
+        if (!rnd.mid && rnd.pos >= len / 2u) {
+            rnd.mid = 1;
+            rnd_drums(rnd.i * 2u + 1u, (uint16_t)(rnd.n * 2u + 1u));
+        }
         rnd_arp();
         return;
     }
@@ -266,6 +321,7 @@ static void rnd_tick(uint32_t n)                 /* every audio block */
     rnd.pi = rnd.i;
     rnd.i = rnd.nx;
     rnd.n++;
+    rnd.mid = 0;
     rnd.nx = (uint8_t)(rnd.mix ? rnd_rand() : (rnd.i + 1u) % RND_N);
     s = &rnd.t[rnd.i];
     rnd.an = 0;
@@ -282,16 +338,7 @@ static void rnd_tick(uint32_t n)                 /* every audio block */
         if (!g)
             s->n = 0;
     }
-    for (k = 0; k < 4u; k++) {
-        rnd_hit_t *h = &rnd.d[rnd.i][k];
-        if (h->vel && h->skip != rnd.n) {
-            uint32_t g = rnd_loud(h->wear);
-            if (g)
-                rnd_hit(k, h->vel * g >> 7);
-            else
-                h->vel = 0;
-        }
-    }
+    rnd_drums(rnd.i * 2u, (uint16_t)(rnd.n * 2u));
     any = rnd_count();
     if (!any)
         rnd.run = 0;

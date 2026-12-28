@@ -5,8 +5,8 @@
  *   Playing          the player's own notes go out on the channels of GLOBE (cf_play.c: chords 1, bass 2, layer 3,
  *                    drums 10). Beside them this sends what the hands do: the keys, buttons, knobs, faders, wheels
  *                    and the pedal on channel 14, the pads on 13. GLOBE's MIDI OUT switches both.
- *   Twin             Coral37 on a computer plays and draws (cf_smkr.c): the hands as while playing, whatever MIDI OUT
- *                    says, and nothing else.
+ *   Twin / Follow    Coral37 on a computer plays and draws (twin) or follows beside the keyboard (cf_smkr.c): the
+ *                    hands as while playing, whatever MIDI OUT says.
  *   Controller (BT)  the same controls with the same numbers on channel 1, the pads on 10, and nothing else.
  *
  * A control held while the mode changes ends on the channel it began on, and does nothing more until it is let go. */
@@ -27,11 +27,12 @@ static struct {
     uint8_t mode_due;
 } pnl;
 
+#define SMK_HANDS() (cs.midi_out || SMK_TWIN() || smk_fol_on)
 static uint32_t pnl_ch(int pads) { return pnl_ctl ? (pads ? CTL_PADS : CTL_KEYS) : pads ? PNL_PADS : PNL_KEYS; }
 static int pnl_room(void) { return usb.config && !tx_stall && tx_room() > TX_KEEP + 16u; }
 static void pnl_tx(uint32_t st, uint32_t ch, uint32_t d1, uint32_t d2)
 {
-    if (!pnl_ctl && !cs.midi_out && st != 0x80u && !SMK_TWIN())
+    if (!pnl_ctl && st != 0x80u && !SMK_HANDS())
         return;
     fm1_irq_off();
     midi_out_event((st >> 4) | (st | ch) << 8 | (d1 & 0x7Fu) << 16 | (d2 & 0x7Fu) << 24);
@@ -139,7 +140,7 @@ static void pnl_pressure(void)                   /* the pads held: 50 times a se
 static void pnl_levels(int all)
 {
     uint32_t i, bend = (uint32_t)((int32_t)smk_wh.bend + 8192), ped = smk_pedal_on ? 127u : 0u;
-    int play = !pnl_ctl && (cs.midi_out || SMK_TWIN());
+    int play = !pnl_ctl && SMK_HANDS();
     if (!all && cu.now - pnl.lv_ms < 6u)
         return;
     pnl.lv_ms = cu.now;
@@ -203,7 +204,7 @@ static void pnl_frame(void)                      /* every frame */
         pnl.mode_due = 1;
         pnl_levels(1);
     }
-    if (pnl.mode_due && pnl_room() && (pnl_ctl || cs.midi_out || SMK_TWIN())) {
+    if (pnl.mode_due && pnl_room() && (pnl_ctl || SMK_HANDS())) {
         pnl.mode_due = 0;
         fm1_irq_off();
         midi_out_event(TX_PROBE | (uint32_t)pnl_ctl << 24);

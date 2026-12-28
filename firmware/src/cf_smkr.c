@@ -16,6 +16,9 @@
  *   70  1, ms (2 bytes)  begin; the screen and the lights stay until the host sends its own. 0: end
  *   71  1, 4 faders      the answer to 1: the version of this, where the faders stand (0 .. 127)
  *   72  3 + 48 bytes     the lights: a bit a button, in the panel's order; red, green, blue a pad, as padled_set's
+ *   73  1, ms / 2 / 0    follow: keyboard plays and draws, sends hands and 75; 2 sign of life; 0 end
+ *   74  1, 4 faders      the answer to 73 1: version, fader places (0 .. 127)
+ *   75  18 bytes         follow status, four times a second (CPU load, voices, screen, sounds, tempo, flags, sheds)
  *
  * What the hands do goes out as while playing (cf_smkp.c: channels 14 and 13); TILES draws, FRAME_ACK answers.
  *
@@ -31,6 +34,9 @@ static struct {
     int32_t master;                              /* the volume to come back to */
 } rsm;
 static void cf_remote_midi_in(uint32_t pkt);
+static void cfr_wr16(uint8_t *p, uint32_t value);
+static void cfr_send(uint8_t cmd, const uint8_t *body, uint32_t size);
+static void cf_remote_end(void);
 
 /* the protocol's LEDS: a byte a matrix column, bit = row; the FM-1's matrix (hal/fm1_input.h FM1_KEYMAP), 14 + k a key */
 static const int8_t RSM_MAT[4][11] = {
@@ -211,4 +217,83 @@ static void rsm_twin_poll(uint32_t now)          /* the faders, the wheels, K1 a
     pnl_buttons(fm1_input_edges(0));
     for (i = 1; i < FM1_NENC; i++)
         (void)smk_enc_take(i);
+}
+
+/* -------------------------------------------------------------- follow --- */
+/* The keyboard plays and draws as always; the page on the computer runs beside it with the same hands (cf_smkp.c
+ * SMK_HANDS) and receives 0x75 four times a second. cf_remote_active stays 0 */
+static struct {
+    uint8_t on;
+    uint16_t keepalive;
+    uint32_t last_rx, last_tx, usb_epoch;
+    uint32_t steals0, shed0;
+} smk_fol;
+
+static void fol_end(void)
+{
+    smk_fol.on = smk_fol_on = 0;
+}
+static void fol_begin(uint32_t keepalive)
+{
+    uint8_t at[5] = {1, fm1_in.fader[0], fm1_in.fader[1], fm1_in.fader[2], fm1_in.fader[3]};
+    uint32_t i;
+    cf_remote_end();
+    smk_same();
+    rsm_drain();
+    for (i = 1; i < FM1_NENC; i++)
+        (void)fm1_enc_take(i);
+    (void)fm1_input_edges(0);
+    pnl_forget();
+    pnl.btn = 0;
+    tx_fresh = 1;
+    if (!keepalive)
+        keepalive = RSM_KEEPALIVE_MS;
+    smk_fol.on = smk_fol_on = 1;
+    smk_fol.keepalive = (uint16_t)keepalive;
+    smk_fol.last_rx = smk_fol.last_tx = fm1_ms;
+    smk_fol.usb_epoch = cf_remote_usb_epoch;
+    smk_fol.steals0 = voice_steals;
+    smk_fol.shed0 = shed_count;
+    cfr_send(CFR_FOL_R, at, sizeof at);
+}
+static void fol_stat(void)
+{
+    uint8_t b[18];
+    uint32_t half_us = HALF_FRAMES * 1000000u / FS;
+    uint32_t avg = song.cpu_q8 * 100u / 256u;
+    uint32_t peak = cpu_last.max_all_us * 100u / half_us;
+    uint32_t late = cpu_last.late;
+    uint32_t st = voice_steals - smk_fol.steals0;
+    uint32_t sh = shed_count - smk_fol.shed0;
+    uint32_t p, i, nv = 0;
+    int at[5];
+    for (p = 0; p < NSND; p++)
+        for (i = 0; i < NVOICE; i++)
+            nv += trk[p].v[i].active != 0;
+    smk_at(at);
+    b[0] = 1;
+    b[1] = (uint8_t)(avg > 255u ? 255u : avg);
+    b[2] = (uint8_t)(peak > 255u ? 255u : peak);
+    cfr_wr16(b + 3, late > 0xFFFFu ? 0xFFFFu : late);
+    b[5] = (uint8_t)(nv > 255u ? 255u : nv);
+    cfr_wr16(b + 6, st > 0xFFFFu ? 0xFFFFu : st);
+    b[8] = (uint8_t)at[0];
+    cfr_wr16(b + 9, (uint32_t)at[1]);
+    cfr_wr16(b + 11, (uint32_t)at[2]);
+    cfr_wr16(b + 13, (uint32_t)at[3]);
+    b[15] = (uint8_t)at[4];
+    cfr_wr16(b + 16, sh > 0xFFFFu ? 0xFFFFu : sh);
+    cfr_send(CFR_FOL_STAT, b, sizeof b);
+}
+static void fol_tick(uint32_t now)
+{
+    if (!usb.config || usb.suspended || cf_remote_usb_epoch != smk_fol.usb_epoch ||
+        now - smk_fol.last_rx >= smk_fol.keepalive) {
+        fol_end();
+        return;
+    }
+    if (now - smk_fol.last_tx >= 250u && pnl_room() && CFR_SX_ROOM(10u)) {
+        fol_stat();
+        smk_fol.last_tx = now;
+    }
 }

@@ -1,6 +1,6 @@
 # Coral37 in the browser
 
-The page **Play** runs the whole program of the keyboard on your computer. The computer makes the sound. The page is one file. It loads nothing else from the internet and sends nothing to it.
+The page **Play** runs the whole program of the keyboard on your computer. The computer makes the sound. If your SMK-37 has Coral37 0.15.0 or newer, the keyboard can also make the sound itself. The page is one file. It loads nothing else from the internet and sends nothing to it.
 
 You need Chrome or Edge on a computer.
 
@@ -55,6 +55,42 @@ Every key, pad, knob and button works in the page, without a set-up. The keyboar
 5. Make sure that the keyboard shows the same screen as the page.
 
 **Note:** The page and the keyboard keep their own patterns and settings. When you close the page, the keyboard plays by itself again, with its own.
+
+## Sound from: Computer or SMK-37
+
+With Coral37 0.15.0 on the keyboard and the USB cable connected, the page shows a switch **Sound from** at the top.
+
+- **Computer:** the computer makes the sound, as before. The keyboard is silent and shows the screen and the lights of the page. Connect the headphones to the computer.
+- **SMK-37:** the keyboard makes the sound itself. Connect the headphones or a speaker to the keyboard. The page reads the music and the settings of the keyboard. It runs beside the keyboard without sound and shows the same on the big screen.
+
+The keyboard does not send its picture to the page. Instead, the page does the same calculation with the same actions of your hands. If the two do not show the same, the page says so and shows a button **Match again**.
+
+Under the switch, the page shows how busy the processor of the keyboard is:
+
+- the average load and the highest load, in percent
+- how many voices sound
+- gaps in the sound
+- voices that the keyboard stopped to save time
+
+Above 85 % load, the keyboard stops the oldest voices so that the sound does not break.
+
+**Note:** The mouse and the letter keys do not play while **SMK-37** is chosen.
+
+**Note:** Recording the sound in the page needs **Computer**.
+
+**Note:** Your own music in the page stays separate. It is back when you choose **Computer**.
+
+## Find the limits of the keyboard
+
+1. Connect the headphones or a speaker to the keyboard.
+2. Select **SMK-37** at **Sound from**.
+3. Choose a sound with K4.
+4. Play a full chord and hold it.
+5. Turn on the effects, one after the other.
+6. Press SEQ PLAY to start a rhythm.
+7. Look at the highest load under the switch.
+8. Compare FM, VA and REC sounds in the same way.
+9. Write down the sounds that go over 85 %.
 
 ## Measure the delay
 
@@ -111,17 +147,18 @@ A music file holds the patterns A to H, the song and your own sounds. The page c
 4. Click **Your music**. The red point shows that the page still records.
 5. Click **Stop and save**. The sound file is in your downloads.
 
-**Note:** The page records its own sound. To record a pattern of the keyboard, first take the pattern into the page with a music file.
+**Note:** The page records its own sound, and needs **Computer** at **Sound from**. To record a pattern of the keyboard, first take the pattern into the page with a music file.
 
 **Note:** One minute needs about 10 MB.
 
 ## What the page keeps
 
-The page keeps its own sounds, patterns, settings, volume and fader positions in the browser. They are separate from those in the keyboard. While the page is open, everything that you change on the keyboard changes the page only.
+The page keeps its own sounds, patterns, settings, volume and fader positions in the browser. They are separate from those in the keyboard. While **Computer** is chosen, everything that you change on the keyboard changes the page only. While **SMK-37** is chosen, changes stay on the keyboard, and your own music in the page stays separate until you choose **Computer** again.
 
 ## If something is wrong
 
 - **The page says that the keyboard sends nothing** (Coral37)**:** press GLOBE on the keyboard, then press the right arrow. Make sure that **MIDI OUT** is on.
 - **The keyboard shows its own screen, and not the one of the page** (Coral37)**:** click the symbol to the left of the address and allow MIDI control. Then load the page again.
 - **The sound of the headphones is dull and thin:** another program uses their microphone. Close that program.
-- **There is no sound:** check which output Windows uses. Then turn K1.
+- **The page and the keyboard do not show the same while SMK-37 is chosen:** click **Match again**.
+- **There is no sound:** look at **Sound from** at the top. With **SMK-37**, the sound comes from the keyboard. With **Computer**, check which output Windows uses. Then turn K1.

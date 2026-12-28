@@ -8,7 +8,10 @@ $("#note button").onclick = () => say("");
 
 /* ---- the program ---- */
 let taken = null, ctx = null, node = null, ready = false, testing = null;
+let mode = "pc", switching = false, saveFlash = true, onReady = null, onSnap = null;
+const noPanel = () => mode === "kb" || switching;
 const faders = mem.get("faders2", [0, 0, 0, 127]);
+const firstOpts = () => [...faders.map((v, i) => ["desk_fader", i, v]), ["desk_late_ms", mem.get("late", 0)], ["desk_volume", mem.get("loud", 30)]];
 const send = (list) => {
   if (testing) list = list.filter(([f, , v]) => { const hit = f === "desk_key" || f === "desk_pad"; if (hit && v) testing.tap(); return !hit || !v; });
   if (list.length && ready) node.port.postMessage(list);
@@ -21,20 +24,27 @@ async function start() {
   ctx = new AudioContext({ sampleRate: 44100, latencyHint: 0 }); ctx.resume();
   const [wasm, flash] = await Promise.all([unzip(WASM), db("readonly", (s) => s.get("flash")), ctx.audioWorklet.addModule("data:text/javascript;charset=utf-8," + encodeURIComponent(WORKLET))]);
   node = new AudioWorkletNode(ctx, "coral37", { numberOfInputs: 0, outputChannelCount: [2] });
-  const loaded = new Promise((ok) => { node.port.onmessage = ({ data: m }) => {
-    if (m.ready) { ready = true; ok(); }
-    if (m.error) { ready = false; say("The program in the page stopped. Reload the page."); console.error(m.error); ok(); }
-    if (m.beat) twin.beat(); if (m.lcd) { screen(m.lcd); twin.frame(m.lcd); } if (m.state) { const s = JSON.parse(m.state); draw(s); lampState = s; lamps(); learn.state(s); teachShow(); quiet(s); } if (m.flash) db("readwrite", (s) => s.put(m.flash, "flash")); if (m.sx) answer?.(m.sx); if (m.rec) taken?.push(m.rec); if (m.recEnd) recDone?.();
-  }; });
+  const loaded = new Promise((ok) => { onReady = ok; });
+  node.port.onmessage = ({ data: m }) => {
+    if (m.ready) { ready = true; const f = onReady; onReady = null; f?.(); }
+    if (m.error) { ready = false; say("The program in the page stopped. Reload the page."); console.error(m.error); const f = onReady; onReady = null; f?.(); }
+    if (m.beat) { twin.beat(); if (follow.beat() === "no answer") toComputer("For this, the keyboard needs Coral37 0.15.0 or newer."); checkDiff(); checkGaps(); }
+    if (m.lcd) { screen(m.lcd); twin.frame(m.lcd); }
+    if (m.state) { const s = JSON.parse(m.state); lastAt = s.at || null; draw(s); lampState = s; lamps(); learn.state(s); teachShow(); quiet(s); checkDiff(); }
+    if (m.flash && saveFlash) db("readwrite", (s) => s.put(m.flash, "flash"));
+    if (m.snapshot !== undefined) { const f = onSnap; onSnap = null; f?.(m.snapshot); }
+    if (m.sx) answer?.(m.sx); if (m.rec) taken?.push(m.rec); if (m.recEnd) recDone?.();
+  };
   /* the faders stand where they stood; the volume too, at first at 30 % ("loud": since 0.12.4 the same number is louder, smk_desk.c desk_render, so an older number is not taken) */
-  node.port.postMessage({ load: { wasm, flash, first: [...faders.map((v, i) => ["desk_fader", i, v]), ["desk_late_ms", mem.get("late", 0)], ["desk_volume", mem.get("loud", 30)]] } });
+  node.port.postMessage({ load: { wasm, flash, first: firstOpts() } });
   node.connect(ctx.destination); await loaded;
+  if (typeof ctx.playbackStats?.underrunEvents === "number") underrunLast = ctx.playbackStats.underrunEvents;
 }
 
 /* ---- the panel ---- */
 const keys = [], pads = [], knobs = [], fads = [], btns = [], wheels = [];
 const held = new Map();                                             /* a pointer: what it lets go */
-const press = (e, down, up, move) => { e.addEventListener("pointerdown", (v) => { if (v.button) return; v.preventDefault(); e.setPointerCapture?.(v.pointerId); start(); down(v); held.set(v.pointerId, { up, move, y: v.clientY }); }); };
+const press = (e, down, up, move) => { e.addEventListener("pointerdown", (v) => { if (v.button || noPanel()) return; v.preventDefault(); e.setPointerCapture?.(v.pointerId); start(); down(v); held.set(v.pointerId, { up, move, y: v.clientY }); }); };
 addEventListener("pointermove", (v) => { const h = held.get(v.pointerId); if (h?.move) h.move(v, h); });
 for (const t of ["pointerup", "pointercancel"]) addEventListener(t, (v) => { const h = held.get(v.pointerId); held.delete(v.pointerId); h?.up?.(); });
 const vel = (v, e) => { const r = e.getBoundingClientRect(); return Math.round(50 + 65 * Math.min(1, Math.max(0, (v.clientY - r.top) / r.height))); };
@@ -58,7 +68,7 @@ NAMES.forEach((n, i) => {
 for (let i = 0; i < 8; i++) {
   const x = 446 + i * 81, e = el("knob", x + 12, 24, 54, 54); knobs[i] = { e, t: el("t", x, 88, 78, 74), a: 0 }; e.setAttribute("aria-label", "Knob " + (i + 1));
   /* four counts a click, as the real knob: a notch of a mouse is a click; a touchpad and a slow pull stop anywhere between */
-  let rest = 0; e.addEventListener("wheel", (v) => { v.preventDefault(); start(); const d = -v.deltaY * (v.deltaMode ? 33 : 1); let n; if (Math.abs(d) >= 40) { n = 4 * Math.sign(d) * Math.max(1, Math.round(Math.abs(d) / 100)); rest = 0; } else { rest += d; n = Math.trunc(rest / 20); rest -= n * 20; } if (n) send([["desk_turn", i, n]]); }, { passive: false });
+  let rest = 0; e.addEventListener("wheel", (v) => { if (noPanel()) return; v.preventDefault(); start(); const d = -v.deltaY * (v.deltaMode ? 33 : 1); let n; if (Math.abs(d) >= 40) { n = 4 * Math.sign(d) * Math.max(1, Math.round(Math.abs(d) / 100)); rest = 0; } else { rest += d; n = Math.trunc(rest / 20); rest -= n * 20; } if (n) send([["desk_turn", i, n]]); }, { passive: false });
   press(e, () => { }, null, (v, h) => { const n = Math.trunc((h.y - v.clientY) / 2.5); if (n) { h.y -= n * 2.5; send([["desk_turn", i, n]]); } });
 }
 for (let p = 0; p < 16; p++) { const c = p % 8, e = el("pad", 446 + c * 81 + (c > 3 ? 4 : 0), 172 + (p >> 3) * 124 * 0.94, 74, 108, "button"); pads[p] = e; press(e, (v) => send([["desk_pad", p, vel(v, e)]]), () => send([["desk_pad", p, 0]])); }
@@ -100,7 +110,7 @@ function hue(c) {
   return l.map((x) => Math.sqrt(x / w) * m);
 }
 function draw(s) {
-  const vol = parseInt(s.knobs[0][1]); if (vol !== volume) mem.set("loud", volume = vol);
+  const vol = parseInt(s.knobs[0][1]); if (mode === "pc" && !switching && vol !== volume) mem.set("loud", volume = vol);
   s.knobs.forEach(([n, v], i) => label(knobs[i].t, n, v)); s.faders.forEach(([n, v], i) => label(fads[i].t, n, v));
   s.leds.forEach((v, i) => btns[i].classList.toggle("on", !!v));
   /* the keys in the colours of the scale, as on the screen: major, minor, another chord, only in the scale, not in it; and their names */
@@ -120,7 +130,7 @@ function draw(s) {
 /* ---- the computer's own keys ---- */
 const CODE = ["KeyA", "KeyW", "KeyS", "KeyE", "KeyD", "KeyF", "KeyT", "KeyG", "KeyY", "KeyH", "KeyU", "KeyJ", "KeyK", "KeyO", "KeyL", "KeyP"], down = new Set();
 const PADK = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 8, Digit6: 9, Digit7: 10, Digit8: 11, KeyV: 4, KeyB: 5, KeyN: 6, KeyM: 7 };
-const typed = (c, v) => { const k = CODE.indexOf(c); if (k >= 0) send([["desk_key", 12 + k, v]]); else if (c in PADK) send([["desk_pad", PADK[c], v]]); else return false; return true; };
+const typed = (c, v) => { if (noPanel()) return false; const k = CODE.indexOf(c); if (k >= 0) send([["desk_key", 12 + k, v]]); else if (c in PADK) send([["desk_pad", PADK[c], v]]); else return false; return true; };
 addEventListener("keydown", (e) => { if (e.ctrlKey || e.altKey || e.metaKey || $("dialog[open]") && !testing) return; if (testing && e.code === "Space") { e.preventDefault(); if (!e.repeat) testing.tap(); return; } if (e.repeat) return; if (typed(e.code, 90)) { down.add(e.code); start(); } });
 addEventListener("keyup", (e) => { if (down.delete(e.code)) typed(e.code, 0); });
 addEventListener("blur", () => { for (const c of down) typed(c, 0); down.clear(); });
@@ -129,9 +139,10 @@ addEventListener("blur", () => { for (const c of down) typed(c, 0); down.clear()
 /* Coral37 says on channels 13 and 14 what the hands do (link). A keyboard with other firmware sends plain notes (plain). */
 const link = new Link(), plain = new Plain(mem.get("plain", null)), coral = (p) => /CoralFlower FM-1/i.test(p.name || ""), smk = (p) => /SMK-?37|MKE-?P37|Starrykey/i.test(p.name || "");
 const there = (p) => p.state !== "disconnected", ours = (p) => there(p) && (coral(p) || smk(p)), other = (p) => there(p) && !coral(p) && !/through|loop|network|session/i.test(p.name || "");
-let midi = null, port = null, sure = false, heard = 0, since = 0;
-/* the keyboard's own screen and lights show this page (twin.js). The control that a lesson asks for blinks there too */
-const twin = new Twin(); let lampState = null, wanted = "", blink = false;
+let midi = null, port = null, midiOut = null, sure = false, heard = 0, since = 0;
+/* the keyboard's own screen and lights show this page (twin.js), or the keyboard makes the sound and the page follows (follow.js) */
+const twin = new Twin(), follow = new Follow(); let lampState = null, wanted = "", blink = false;
+let gen = 0, lastAt = null, lastLoad = null, statAt = 0, shedLast = 0, shedAt = -1, underrunLast = null, pcGaps = 0;
 function lamps() {
   if (!lampState || !twin.on) return; const l = [...lampState.leds], c = [...lampState.rgb], i = +wanted.slice(1);
   if (/^b\d/.test(wanted)) l[i] = blink ? 1 : 0; else if (/^p\d/.test(wanted)) c[i] = blink ? c[i] || 0x282828 : 0;
@@ -139,19 +150,39 @@ function lamps() {
 }
 setInterval(() => { if (/^[bp]\d/.test(wanted)) { blink = !blink; lamps(); } }, 400);
 const once = (k, t) => { if (!mem.get(k, false) && $("#note").hidden) { mem.set(k, true); say(t); } };
+const kbOut = () => {
+  if (midiOut && there(midiOut)) return (m) => midiOut.send(m);
+  const o = midi && [...midi.outputs.values()].find((p) => coral(p) && there(p));
+  if (o) { midiOut = o; return (m) => o.send(m); }
+  return null;
+};
 function twinStart(o) {
   const may = midi.sysexEnabled !== false; if (may) twin.begin((m) => o.send(m));
-  setTimeout(() => { if (!sure || twin.on || !port) return; if (!may) once("noSysex", "You can play. The keyboard shows its own screen, because the browser does not let this page draw on it. To change that, click the symbol to the left of the address and allow MIDI control."); else once("oldTwin", "You can play. The keyboard shows its own screen. With Coral37 0.12.1 or newer it shows the same as this page."); }, 1500);
+  setTimeout(() => { if (!sure || twin.on || mode === "kb" || switching || !port) return; if (!may) once("noSysex", "You can play. The keyboard shows its own screen, because the browser does not let this page draw on it. To change that, click the symbol to the left of the address and allow MIDI control."); else once("oldTwin", "You can play. The keyboard shows its own screen. With Coral37 0.12.1 or newer it shows the same as this page."); }, 1500);
 }
-addEventListener("pagehide", () => twin.end());
+addEventListener("pagehide", () => { twin.end(); follow.end(); });
 const isPlain = () => port && !sure && other(port);
-const portShow = () => { $("#port").textContent = port ? "Keyboard connected" : "Connect the keyboard"; $("#port").classList.toggle("on", !!port); $("#teach").hidden = !isPlain(); };
+const portShow = () => { $("#port").textContent = port ? "Keyboard connected" : "Connect the keyboard"; $("#port").classList.toggle("on", !!port); $("#from").hidden = !(port && sure); $("#teach").hidden = !isPlain(); };
 const letGo = () => { link.reset(); plain.reset(); send([["desk_all_off"]]); };
 function hear(p, e) {
   if (e.data[0] === 0xf0) {
+    const f = follow.hear(e.data);
+    if (f) {
+      if (f.faders) {
+        if (p !== port || !sure) { port = p; sure = true; }
+        letGo(); portShow(); send([...f.faders.map((v, i) => ["desk_fader_rest", i, v]), ["desk_same"]]);
+        once("follow", "The SMK-37 makes the sound now. Play on the keyboard. This page shows the same.");
+      } else if (f.load) {
+        if (f.load.shed > shedLast) { shedLast = f.load.shed; shedAt = performance.now(); }
+        else if (f.load.shed < shedLast) shedLast = f.load.shed;
+        lastLoad = f.load; showLoad(); checkDiff();
+      }
+      return;
+    }
     const a = twin.hear(e.data); if (!a?.faders) return;
     if (p !== port || !sure) { port = p; sure = true; say(""); } letGo(); portShow(); send(a.faders.map((v, i) => ["desk_fader_rest", i, v])); lamps(); twin.flush(); return;
   }
+  if (switching) return;
   if (e.data.length < 2 || e.data[0] >= 0xf0) return; const ch = (e.data[0] & 15) + 1, mine = coral(p) || smk(p), says = mine && (ch === 13 || ch === 14);
   if (p !== port && !sure && !says && !heard && other(p) && (smk(p) || !ours(port))) port = p;   /* some keyboards have several ports: the first that speaks counts */
   if (p !== port) { if (sure || !says) return; port = p; letGo(); }              /* an FM-1 has the same name: only the SMK-37 uses 13 and 14 */
@@ -160,15 +191,106 @@ function hear(p, e) {
   heard++; const l = isPlain() ? plain.read(e.data) : link.read(e.data); if (plain.asks) taught(); if (l.length) send(l);
 }
 async function find() {
-  if (port && port.state === "disconnected") { twin.off(); twin.out = null; port = null; sure = false; heard = 0; letGo(); say("The keyboard is gone. Check the cable. The page connects again by itself."); }
+  if (port && port.state === "disconnected") {
+    twin.off(); twin.out = null; midiOut = null;
+    const wasKb = mode === "kb" || switching; follow.off(); follow.out = null;
+    port = null; sure = false; heard = 0; letGo(); portShow();
+    if (wasKb) await toComputer("The keyboard is gone. Check the cable. The page plays its own music again.");
+    else say("The keyboard is gone. Check the cable. The page connects again by itself.");
+  }
   if (port) return portShow();
   const all = [...midi.inputs.values()], mine = all.filter(ours), from = mine.length ? mine : all.filter(other); since = performance.now();
   for (const p of from) try { await p.open(); p.onmidimessage = (e) => hear(p, e); port ??= p; } catch { say("Another program uses the keyboard. Close that program, then click Connect the keyboard."); }
-  if (port) { say(""); for (const o of midi.outputs.values()) if (ours(o)) try { await o.open(); o.send([0xbd, 3, 127]); if (coral(o)) twinStart(o); } catch { /* the page can listen without it */ } const h = heard; setTimeout(() => { if (!port) return; portShow();
+  if (port) { say(""); for (const o of midi.outputs.values()) if (ours(o)) try { await o.open(); o.send([0xbd, 3, 127]); if (coral(o)) { midiOut = o; twinStart(o); } } catch { /* the page can listen without it */ } const h = heard; setTimeout(() => { if (!port) return; portShow();
     if (isPlain()) { if (!Object.keys(plain.map).length) say("Play the keys now. To use the pads, knobs and faders too, click Set up the pads and knobs."); }
     else if (heard === h && !sure) say("The keyboard is connected, but it sends nothing. On the keyboard, press GLOBE and then the right arrow. Make sure that MIDI OUT is on."); }, 2000); }
   portShow();
 }
+
+/* ---- who makes the sound: Computer or SMK-37 ---- */
+const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const setFrom = (v, dis) => { for (const i of document.querySelectorAll("#from input")) { i.checked = i.value === v; i.disabled = !!dis; } };
+const recShow = () => { const off = mode === "kb" || switching; $("#mRec").disabled = off; $("#mRecNote").hidden = !off; };
+const statLine = () => { $("#stat").hidden = !$("#statT").textContent && $("#statD").hidden; };
+const statText = (t) => { $("#statT").textContent = t || ""; statLine(); };
+const showPcStat = () => { $("#statD").hidden = true; statText(pcGaps > 0 ? `Gaps in the sound of this page: ${pcGaps}.` : ""); };
+const pct = (n) => { if (n < 90) return `${n} %`; const s = document.createElement("span"); s.className = "hot"; s.textContent = `${n} % (${n > 100 ? "too much" : "nearly full"})`; return s; };
+function showLoad() {
+  if (mode !== "kb" || switching || !lastLoad) return;
+  const now = performance.now(); if (now - statAt < 500) return; statAt = now;
+  const l = lastLoad, t = $("#statT"); t.textContent = "";
+  t.append("SMK-37 processor: ", pct(l.avg), ", highest ", pct(l.peak), `. Voices: ${l.voices}.`);
+  if (l.late > 0) t.append(` Gaps in the sound: ${l.late} in the last second.`);
+  if (shedAt >= 0 && now - shedAt <= 5000 && l.shed > 0) t.append(` Voices stopped to save time: ${l.shed}.`);
+  statLine();
+}
+function checkDiff() {
+  if (mode !== "kb" || switching || !follow.on) { $("#statD").hidden = true; statLine(); return; }
+  const d = follow.differs(lastAt); if ($("#statD").hidden !== !d) { $("#statD").hidden = !d; statLine(); }
+}
+function checkGaps() {
+  const u = ctx?.playbackStats?.underrunEvents; if (typeof u !== "number") return;
+  if (underrunLast === null) { underrunLast = u; return; }
+  if (mode === "pc" && !switching) { if (u > underrunLast) { pcGaps += u - underrunLast; underrunLast = u; showPcStat(); } }
+  else underrunLast = u;
+}
+const releaseInput = () => { for (const c of down) typed(c, 0); down.clear(); for (const h of held.values()) h?.up?.(); held.clear(); };
+const reboot = async (msg) => { try { await inTime(10000, (ok) => { ready = false; onReady = ok; node.port.postMessage(msg); }); } finally { onReady = null; } };
+const snapshot = async () => { try { return await inTime(5000, (ok) => { onSnap = ok; node.port.postMessage({ snapshot: true }); }); } finally { onSnap = null; } };
+async function toKeyboard(rematch = false) {
+  if (busy || switching) return;
+  if (!port || !sure) return setFrom("pc", false);
+  const my = ++gen; let ask = null;
+  try {
+    await start(); if (my !== gen) return;
+    if (taken) await stopRec(); if (my !== gen) return;
+    releaseInput(); switching = true; setFrom("kb", true); P.classList.add("follow"); recShow(); $("#statD").hidden = true; say("");
+    if (rematch) follow.end(); else twin.end();
+    await sleep(400); if (my !== gen) return;
+    if (!rematch) {
+      await Music.list(askPage); if (my !== gen) return;
+      const flash = await snapshot(); if (my !== gen) return;
+      if (flash) await db("readwrite", (s) => s.put(flash, "flash"));
+      if (my !== gen) return; saveFlash = false;
+    }
+    statText("The page reads the keyboard: 0 %");
+    ask = await askerKeyboard(); if (my !== gen) return;
+    const dump = await Music.save(ask, (n) => { if (my === gen) statText(`The page reads the keyboard: ${Math.round((n || 0) * 100)} %`); });
+    ask.end(); ask = null; if (my !== gen) return;
+    const list = dump.objects.map((o) => ({ ...o, bytes: Uint8Array.from(atob(o.data), (c) => c.charCodeAt(0)) }));
+    await Music.load(askPage, list); if (my !== gen) return;
+    await reboot({ again: true, raw: true }); if (my !== gen) return;
+    const out = kbOut(); if (!out) throw new Error("The keyboard is not connected.");
+    node.port.postMessage({ mute: true });
+    mode = "kb"; switching = false; lastLoad = null; statAt = 0; shedLast = 0; shedAt = -1;
+    setFrom("kb", false); recShow(); statText("Waiting for the SMK-37..."); follow.begin(out);
+  } catch (e) {
+    ask?.end?.(); if (my === gen) await toComputer(e.message || "Could not switch to the SMK-37.");
+  } finally { ask?.end?.(); }
+}
+async function toComputer(reason = "", noTwin = false) {
+  const my = ++gen; follow.end();
+  mode = "pc"; switching = true; lastLoad = null; statAt = 0; shedLast = 0; shedAt = -1;
+  setFrom("pc", true); P.classList.remove("follow"); $("#statD").hidden = true; statText("");
+  try {
+    if (node && !saveFlash) {
+      const flash = await db("readonly", (s) => s.get("flash")); if (my !== gen) return;
+      await reboot({ restore: flash, first: firstOpts() }); if (my !== gen) return;
+      saveFlash = true;
+    }
+    if (node) node.port.postMessage({ mute: false });
+    if (typeof ctx?.playbackStats?.underrunEvents === "number") underrunLast = ctx.playbackStats.underrunEvents;
+  } catch (e) { console.error(e); if (node) node.port.postMessage({ mute: false }); }
+  if (my !== gen) return;
+  switching = false; setFrom("pc", false); recShow(); showPcStat();
+  if (reason) say(reason);
+  if (!noTwin && port && sure && !twin.out) { const out = kbOut(); if (out && midi?.sysexEnabled !== false) twin.begin(out); }
+}
+$("#from").addEventListener("change", (e) => {
+  const v = e.target.value; if (busy || switching) return setFrom(mode, switching);
+  if (v === "kb") toKeyboard(false); else if (mode === "kb") toComputer();
+});
+$("#rematch").onclick = () => toKeyboard(true);
 async function connect(quiet) {
   if (!navigator.requestMIDIAccess) return say("This browser cannot talk to the keyboard. Open the page in Chrome or Edge.");
   try { midi ??= await navigator.requestMIDIAccess({ sysex: true }).catch(() => navigator.requestMIDIAccess()); } catch { return say("The browser is not allowed to use the keyboard. Click the symbol to the left of the address, allow MIDI, then click Connect the keyboard."); }
@@ -198,20 +320,25 @@ const HEAD = [0x7d, 0x46, 0x4c], plainAnswer = (b, cmd) => { if (b[0] !== 0xf0 |
 const askPage = async (cmd, a) => { const b = await inTime(3000, (ok) => { answer = ok; node.port.postMessage({ sx: [...HEAD, cmd, ...a] }); }); answer = null; return plainAnswer(b, cmd); };
 async function askerKeyboard() {                                   /* these questions need their own permission in the browser */
   let m; try { m = await navigator.requestMIDIAccess({ sysex: true }); } catch { throw new Error("The browser is not allowed to read the music. Click the symbol to the left of the address and allow MIDI."); }
-  const i = [...m.inputs.values()].find((p) => coral(p) && there(p) && (!port || p.id === port.id)), o = [...m.outputs.values()].find(coral); if (!i || !o) throw new Error("The keyboard is not connected.");
+  const i = [...m.inputs.values()].find((p) => coral(p) && there(p) && (!port || p.id === port.id)), o = [...m.outputs.values()].find((p) => coral(p) && there(p)); if (!i || !o) throw new Error("The keyboard is not connected.");
   await i.open(); await o.open(); let wait = null; const hearIt = (e) => { const d = e.data; if (wait && d[0] === 0xf0 && HEAD.every((x, k) => d[k + 1] === x) && d[4] === wait.cmd) wait.ok(Array.from(d)); }; i.addEventListener("midimessage", hearIt);
   const ask = async (cmd, a) => { try { return plainAnswer(await inTime(4000, (ok) => { wait = { cmd, ok }; o.send([0xf0, ...HEAD, cmd, ...a, 0xf7]); }), cmd); } finally { wait = null; } };
   ask.end = () => i.removeEventListener("midimessage", hearIt); return ask;
 }
 const onKeyboard = () => $("#where input:checked").value === "kb";
 async function job(f) {
-  if (busy) return; busy = true; for (const b of ["#mSave", "#mOpen"]) $(b).disabled = true; let ask = null; const out = onKeyboard() ? twin.out : null;
-  try { await start(); if (out) { twin.end(); await new Promise((ok) => setTimeout(ok, 400)); }        /* the keyboard is itself meanwhile */
-    ask = onKeyboard() ? await askerKeyboard() : askPage; await f(ask, (n) => mSay(`${Math.round(n * 100)} %`)); } catch (e) { mSay(e.message); }
-  ask?.end?.(); if (out && port) twin.begin(out); busy = false; for (const b of ["#mSave", "#mOpen"]) $(b).disabled = false;
+  if (busy || switching) return; busy = true; for (const b of ["#mSave", "#mOpen"]) $(b).disabled = true; let ask = null, out = null;
+  try {
+    await start(); const kb = onKeyboard();
+    if (mode === "kb") { await toComputer("", kb); if (kb) await sleep(400); }
+    else if (kb && twin.out) { out = twin.out; twin.end(); await sleep(400); }        /* the keyboard is itself meanwhile */
+    if (kb && !out) out = kbOut();
+    ask = kb ? await askerKeyboard() : askPage; await f(ask, (n) => mSay(`${Math.round(n * 100)} %`));
+  } catch (e) { mSay(e.message); }
+  ask?.end?.(); if (out && port && mode === "pc") twin.begin(out); busy = false; for (const b of ["#mSave", "#mOpen"]) $(b).disabled = false;
 }
 const saveIt = async (ask, tell, name) => { give(JSON.stringify(await Music.save(ask, tell)), "application/json", `${name} ${day()}.json`); };
-$("#music").onclick = async () => { mSay(""); const [k, p] = document.querySelectorAll("#where input"); k.disabled = !port || isPlain(); if (!k.disabled) k.checked = true; else p.checked = true; $("#tunes").showModal(); await start(); };
+$("#music").onclick = async () => { mSay(""); const [k, p] = document.querySelectorAll("#where input"); k.disabled = !port || isPlain(); if (!k.disabled) k.checked = true; else p.checked = true; recShow(); $("#tunes").showModal(); await start(); };
 $("#mShut").onclick = () => $("#tunes").close();
 $("#mSave").onclick = () => job(async (ask, tell) => { await saveIt(ask, tell, "Coral37 music"); mSay("Saved. The file is in your downloads."); });
 $("#mOpen").onclick = () => { $("#mFile").value = ""; $("#mFile").click(); };
@@ -223,11 +350,16 @@ $("#mFile").onchange = async () => {
     mSay((kb ? "Done. The keyboard starts again with the new music." : "Done. Press SEQ, then SEQ PLAY.") + (left ? " The sounds of the patterns come from an older version. Choose them again with K6." : ""));
   });
 };
+async function stopRec() {
+  const t = taken; if (!t) return;
+  await inTime(3000, (ok) => { recDone = ok; node.port.postMessage({ rec: false }); }).catch(() => {});
+  recDone = taken = null; saved++; $("#mRec").textContent = "Record the sound"; $("#music").classList.remove("rec");
+  give(Music.wav(t, ctx.sampleRate), "audio/wav", `Coral37 sound ${day()}.wav`);
+}
 $("#mRec").onclick = async () => {
-  await start(); const b = $("#mRec");
-  if (!taken) { taken = []; node.port.postMessage({ rec: true }); b.textContent = "Stop and save"; $("#music").classList.add("rec"); return mSay("It records. You can close this window and play."); }
-  const t = taken; await inTime(3000, (ok) => { recDone = ok; node.port.postMessage({ rec: false }); }).catch(() => {}); recDone = taken = null; saved++; b.textContent = "Record the sound"; $("#music").classList.remove("rec");
-  give(Music.wav(t, ctx.sampleRate), "audio/wav", `Coral37 sound ${day()}.wav`); mSay("Saved. The sound file is in your downloads.");
+  if (mode === "kb" || switching) return; await start();
+  if (!taken) { taken = []; node.port.postMessage({ rec: true }); $("#mRec").textContent = "Stop and save"; $("#music").classList.add("rec"); return mSay("It records. You can close this window and play."); }
+  await stopRec(); mSay("Saved. The sound file is in your downloads.");
 };
 
 /* ---- how late the sound comes ---- */
@@ -275,7 +407,7 @@ function mark(m) {
 const rich = (e, t) => { e.textContent = ""; t.split("*").forEach((x, i) => { if (!x) return; if (i % 2) { const b = document.createElement("b"); b.textContent = x; e.append(b); } else e.append(x); }); };
 /* the first steps on the keyboard's own screen (GLOBE held starts and ends them) would ask for something else at the same time */
 let quietOnce = false;
-function quiet(s) { if (!s?.tour || !learn.on || quietOnce) return; quietOnce = true; send([["web_smk_button", 10, 1]]); setTimeout(() => send([["web_smk_button", 10, 0]]), 1200); }
+function quiet(s) { if (!s?.tour || !learn.on || quietOnce || mode === "kb") return; quietOnce = true; send([["web_smk_button", 10, 1]]); setTimeout(() => send([["web_smk_button", 10, 0]]), 1200); }
 let shownStep = "";
 function teachShow() {
   const v = learn.look(), k = JSON.stringify(v); if (k === shownStep) return; shownStep = k; mark(v?.mark ?? ""); if (!v) return;
@@ -303,5 +435,5 @@ const begin = async (quiet) => { $("#start").close(); try { await start(); } cat
 $("#go").onclick = () => begin(false); $("#first").onclick = async () => { if (await begin(true)) course("first"); };
 $("#start").addEventListener("cancel", (e) => e.preventDefault());
 lateShow(); portShow(); $("#start").showModal();
-window.desk = { send, link, hear, learn, twin, get ready() { return ready; }, get ctx() { return ctx; } };      /* for the tests */
+window.desk = { send, link, hear, learn, twin, follow, get ready() { return ready; }, get ctx() { return ctx; } };      /* for the tests */
 }

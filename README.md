@@ -4,7 +4,7 @@ Coral37 is free firmware for the **M-VAVE SMK-37 Pro**. It turns the keyboard in
 
 ![The start screen with the names of the pads](docs/images/start-0.12.0.png) ![A chord with its name on its colour, and the last notes on a staff](docs/images/staff-0.14.5.png)
 
-- **[Play it in the browser](https://coral37.pages.dev/play/)** before you install anything. You need Chrome or Edge on a computer. Use the mouse, the computer keyboard, or an SMK-37 on the USB cable. An SMK-37 with Coral37 then shows the same screen and the same colours as the page.
+- **[Play it in the browser](https://coral37.pages.dev/play/)** before you install anything. You need Chrome or Edge on a computer. Use the mouse, the computer keyboard, or an SMK-37 on the USB cable. An SMK-37 with Coral37 then shows the same screen and the same colours as the page. You can choose whether the computer or the keyboard makes the sound.
 - **[Install it](docs/INSTALL.md)**, with a backup and a way back.
 - **[How to play](docs/PLAY.md)**, with pictures.
 
@@ -13,9 +13,10 @@ Coral37 is free firmware for the **M-VAVE SMK-37 Pro**. It turns the keyboard in
 - **Chords with one finger.** Hold a pad, for example MIN or M7, and play a key. The screen names the chord, also when you play it with your whole hand.
 - **Drums on the other eight pads**, played by hand or as a rhythm.
 - **First steps on the screen.** A new keyboard shows what to press, and the light of this control blinks. The browser version has two courses.
-- **The round.** A loop of eight steps in which every note fits. It is made for everybody, also for small children.
+- **The round.** A loop of eight steps in which every note fits. It is made for everybody, also for small children. The drums can have sixteen steps.
 - **A sequencer** with eight patterns and a song. It records keys and drum pads together. It can copy a pattern and change it into a second part.
 - **56 sounds**, for example a grand piano from recordings, a Rhodes, brass, a vibraphone on the pads, a cat and a dog.
+- **The bass alone.** Hold OCTAVE -, and the keys play only the bass sound.
 - **Effects on the faders.** All four down is a clean sound.
 - **Five sets of colours** for the screen and the pads.
 - **A controller for music software**, with one press of BT.
@@ -29,7 +30,7 @@ Coral37 is free firmware for the **M-VAVE SMK-37 Pro**. It turns the keyboard in
 
 ## Install, and go back
 
-You need [M-Flasher](https://jvitkauskas.github.io/m-apps/flasher/), a free program for Windows, macOS and Linux. The complete steps are in [docs/INSTALL.md](docs/INSTALL.md). In short: make a full backup, install m-bootloader (it adds a rescue button), then install the file `coral37-0.14.5.fwsc`.
+You need [M-Flasher](https://jvitkauskas.github.io/m-apps/flasher/), a free program for Windows, macOS and Linux. The complete steps are in [docs/INSTALL.md](docs/INSTALL.md). In short: make a full backup, install m-bootloader (it adds a rescue button), then install the file `coral37-0.15.1.fwsc`.
 
 To return to the firmware that came with the keyboard, restore the backup with M-Flasher. The steps are in the section [Go back](docs/INSTALL.md#go-back-to-the-original-firmware).
 

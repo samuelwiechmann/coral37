@@ -9,8 +9,9 @@
 <style>/*STYLE*/</style>
 </head>
 <body>
-<header><h1>Coral37</h1><div class="r"><button class="line" id="port">Connect the keyboard</button><button class="line" id="teach" hidden>Set up the pads and knobs</button><button class="line" id="learn" aria-expanded="false" aria-controls="card">Learn</button><button class="line" id="music">Your music</button><button class="line" id="late">Measure the delay</button></div></header>
+<header><h1>Coral37</h1><div class="r"><button class="line" id="port">Connect the keyboard</button><fieldset id="from" hidden><legend>Sound from</legend><span class="seg"><label><input type="radio" name="from" value="pc" checked><span>Computer</span></label><label><input type="radio" name="from" value="kb"><span>SMK-37</span></label></span></fieldset><button class="line" id="teach" hidden>Set up the pads and knobs</button><button class="line" id="learn" aria-expanded="false" aria-controls="card">Learn</button><button class="line" id="music">Your music</button><button class="line" id="late">Measure the delay</button></div></header>
 <div id="note" role="status" hidden><span></span><button>Close</button></div>
+<div id="stat" hidden><span id="statT"></span><span id="statD" role="status" hidden>The page and the keyboard do not show the same. <button class="line" id="rematch">Match again</button></span></div>
 <section id="card" aria-label="Learn" hidden>
 <div id="menu"><h2>What do you want to learn?</h2><div class="courses"></div><a class="course" href="../teach/index.html"><b>Chords by feel</b><small>another page</small></a><button class="line" id="mClose">Close</button></div>
 <div id="step"><p id="where37"><b></b><span></span></p><p id="say37" role="status" aria-live="polite" aria-atomic="true"></p><div class="acts"><button class="line" id="sBack">Back</button><button class="line" id="sSkip">Skip</button><button class="line" id="sClose">Close</button></div></div>
@@ -23,10 +24,11 @@
 <dialog id="tunes"><h2>Your music</h2>
 <fieldset id="where"><legend>Which music?</legend><label><input type="radio" name="w" value="kb"> on the keyboard</label><label><input type="radio" name="w" value="pg"> in this page</label></fieldset>
 <p>A music file holds the patterns A to H, the song and your own sounds.</p><div class="row"><button class="go plain" id="mSave">Save to a file</button><button class="go plain" id="mOpen">Open a file</button></div>
-<p class="gap">A sound file holds what you hear in this page. You can send it to a phone.</p><div class="row"><button class="go plain" id="mRec">Record the sound</button></div>
+<p class="gap">A sound file holds what you hear in this page. You can send it to a phone.</p><div class="row"><button class="go plain" id="mRec" aria-describedby="mRecNote">Record the sound</button><span id="mRecNote" hidden>To record, choose Computer.</span></div>
 <p id="mSay" role="status"></p><div class="row"><button class="go" id="mShut">Close</button></div><input type="file" id="mFile" accept=".json" hidden></dialog>
 <script>/*LINK*/
-/*TWIN*/</script>
+/*TWIN*/
+/*FOLLOW*/</script>
 <script>/*MUSIC*/</script>
 <script>/*LEARN*/</script>
 <script>/*DATA*/</script>

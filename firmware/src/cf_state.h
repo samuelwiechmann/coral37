@@ -89,6 +89,9 @@ typedef struct {
                                   * cf_sequi.c sq_home_poll): CF_RESUME_ON | pattern 0..7, or CF_RESUME_ON |
                                   * CF_RESUME_SONG | the block the song's frame is on; 0 none. In what was the record's
                                   * padding byte: its size stays, 0.4.1 reads it */
+#if BOARD_SMK37
+    uint8_t snd_start[2], snd_held[2];   /* PATCH tap / hold sound: engine + 1 (0: default), preset / 0x7F / 0x80|slot */
+#endif
 } cf_set_t;
 #if BOARD_SMK37
 /* the hands' own volumes, apart from the rows' (level_chord, bass_level). They are kept where the FM-1 has the bass's
@@ -174,6 +177,10 @@ static void cs_defaults(cf_set_t *s)
     s->ch_drums = 9;                             /* (channel 10: General MIDI's drums) */
     s->seq_hint = 0;
     s->resume = 0;
+#if BOARD_SMK37
+    s->snd_start[0] = s->snd_start[1] = 0;
+    s->snd_held[0] = s->snd_held[1] = 0;
+#endif
 }
 
 /* --------------------------------------------------------- the UI's own --- */
@@ -215,6 +222,13 @@ typedef struct {
 } cf_ui_t;
 enum { POP_NONE, POP_SOUND_CHORD, POP_SOUND_BASS, POP_ALGO, POP_OCTAVE, POP_MSG, POP_SOUND_LAYER };
 static cf_ui_t cu;
+#if BOARD_SMK37
+#define CFK_GUEST 0xFFu                          /* cfk_own[0]: the guest sound (PATCH held, cf_smk.c) */
+static struct {
+    uint8_t on, away, kept, edited, own, back, e, was_e;
+    uint16_t pos, was_pos;
+} cu_guest;
+#endif
 
 #if !BOARD_SMK37
 /* the plant */

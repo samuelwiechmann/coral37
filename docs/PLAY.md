@@ -1,4 +1,4 @@
-# Playing Coral37 0.14.5
+# Playing Coral37 0.15.1
 
 Switch it on and play. The first start gives you the grand piano. After that, the keyboard starts as you left it.
 
@@ -16,11 +16,11 @@ A new keyboard shows you six first steps on its screen. Each step asks for one t
 - The caps **<** and **>** beside the name of the sound are the two arrow buttons below the screen. They choose the sound. K4 does the same.
 - The four fields at the bottom of many pages belong to the four knobs K5, K6, K7 and K8, from left to right. Each field shows its knob.
 
-The page [In the browser](BROWSER.md) has two courses with the name **Learn**. One shows the controls, and one leads you to your first song. While the page is connected, the keyboard shows the same screen and the same colours as the page, and the computer makes the sound.
+The page [In the browser](BROWSER.md) has two courses with the name **Learn**. One shows the controls, and one leads you to your first song. While the page is connected, the keyboard shows the same screen and the same colours as the page. You can choose whether the computer or the keyboard makes the sound.
 
 ## The pads and the faders
 
-**PATCH always brings you back to the piano and the first settings**, from anywhere.
+**A short press of PATCH brings you back to the start sound and the first settings**, from anywhere. At first this is the piano. Holding PATCH calls a guest sound, at first SYNC LEAD.
 
 <img src="images/start-0.12.0.png" alt="The start screen with the piano and the names of the pads" width="240">
 
@@ -56,7 +56,8 @@ The keyboard saves by itself, about one second after your last change. You do no
 - **It comes back after a power-off:** the sound and your changes to it, the bass sound, the kept chord, scale and key, octave, voicing, glide, arpeggio, sustain of the piano, tempo, effects, the volumes of the parts, and the settings on the GLOBE pages.
 - **It does not start by itself:** a rhythm or a loop. Your recorded patterns stay saved.
 - **It has a limit:** the volume. The keyboard never starts louder than 12 %.
-- **PATCH** sets the sound and the playing settings back to the first settings. It keeps your recorded patterns, your saved sounds, and the general GLOBE settings, for example the colours, the job of the mod wheel and the pressure of the pads.
+- **PATCH** sets the sound back to the start sound and the playing settings back to the first settings. It keeps your recorded patterns, your saved sounds, and the general GLOBE settings, for example the colours, the job of the mod wheel and the pressure of the pads.
+- If you switch the keyboard off while a guest sound is on, it starts with your sound from before the guest.
 
 **Caution:** PATCH does not ask first. If you changed a sound and want to keep it, hold PARA for one second and save it.
 
@@ -84,8 +85,21 @@ Eight steps go round and round. Every key fits, and there is no menu.
 | Knobs and MOD | Effects and more: see the next part |
 | OCTAVE - and + | Lower or higher |
 | ARP | On: notes that share a step play one after the other. Off: they play together. |
+| NOTE REPEAT | Switches the drums between 8 and 16 steps. The light is on with 16. The notes keep their 8 steps. |
 | SEQ PLAY | Fresh start: the round is empty. |
 | SEQ | Keep the round as a pattern: see **Keep the round** |
+
+### Sixteen steps for the drums
+
+<img src="images/round-0.15.0.png" alt="The round with small coloured dots between the eight fields" width="240">
+
+1. Press NOTE REPEAT in the round. Its light comes on, and the drums now have 16 steps.
+2. Hit a drum pad between two steps. The screen shows the hit between the eight fields of the ring.
+3. Press NOTE REPEAT again. Its light goes off, and the drums have 8 steps again.
+
+**Note:** The notes keep their eight steps.
+
+**Note:** Drum hits between the steps stay when you switch back to 8 steps. If you keep the round with SEQ, the pattern has them too.
 
 ### The menu of the round
 
@@ -111,6 +125,8 @@ GLOBE shows all knobs and faders of the round with their values. The round plays
 **Note:** At first, the wheel MOD does distortion in the round. The round remembers the job of its wheel, also after a power-off. The main screen has its own job for the wheel.
 
 **Note:** K3 and K5 to K7 keep their values for the next round, until you switch the keyboard off.
+
+**Note:** When you change the speed with K8, the echo becomes silent for a moment and comes back in the new speed.
 
 ### How sounds go away
 
@@ -208,21 +224,44 @@ Some sounds are fun to hit. With these sounds, the sixteen pads play single note
 
 ## Sounds
 
-The two arrows and K4 go through all sounds, one by one. The screen shows the number and the name in large letters. Above and below it, you see the three sounds before and the three sounds after it. The list goes with K4, also between two clicks. The large name stays in the middle and then jumps to the next sound. The first start and PATCH choose number 053, the piano. K3 changes the bass sound.
+The two arrows and K4 go through all sounds, one by one. The top of the screen says **CHORD SOUNDS** or **BASS SOUNDS**. The number is large and stands to the left of the name, in the colour of the kind of sound. The list uses the whole screen: above and below it, you see the six sounds before and the six sounds after it, with their numbers in the same colour. A short time after the last turn, the keys on the screen come back. The list goes with K4, also between two clicks. The large name stays in the middle and then jumps to the next sound. The first start chooses number 053, the piano. PATCH chooses the start sound, at first the piano. K3 changes the bass sound.
 
 The faint colour behind the name shows how a sound is made. The stripe on the left shows it for the other sounds:
 
 | Word | How the sound is made |
 |---|---|
 | **FM**, turquoise | Six waves that bend each other, as in the classic FM synthesizers of the 1980s |
-| **ANALOG**, yellow | Four oscillators and a filter, calculated after the old analog synthesizers |
-| **RECORDED**, pink | Recordings: the piano, the cat and the dog |
+| **VA**, yellow | Virtual analog: four oscillators and a filter, calculated after the old analog synthesizers |
+| **REC**, pink | Recorded: the piano, the cat and the dog |
 
 On the main screen, the name at the top always has a little of this colour.
 
 INIT FM and INIT ANALOG are plain sounds. Use them to build a sound of your own from the start.
 
 Five sounds for this keyboard stand at the end of the list: 052 RHODES, 053 GRAND PIANO, 054 CAT, 055 DOG and 056 VIBRAPHONE.
+
+## Start sound and guest sound (PATCH)
+
+A short press of PATCH works when you let the button go. It brings you back to the start sound and the first settings, from anywhere. In the sequencer and in the round, PATCH still works at once when you press it.
+
+You can also call a guest sound without losing your sound or your playing settings:
+
+1. Hold PATCH for 0.6 seconds. The guest sound comes on, at first **SYNC LEAD**. Key, scale, octave, effects and the held chord stay.
+2. Hold PATCH for 0.6 seconds again. Your sound from before is back, with your changes to it.
+
+While the guest sound is on, K4 and the two arrow buttons scroll on from it. That sound is then the chosen one. Holding PATCH for 0.6 seconds again still brings back your sound from before. A short press of PATCH ends all that and goes to the start sound.
+
+After switching the keyboard off and on, your sound from before the guest is there.
+
+**To choose the start sound and the guest sound:**
+
+1. Press GLOBE.
+2. Turn K2 or press the arrow buttons until the screen shows **Start, reset**.
+3. Turn K6 to choose **PATCH**, the start sound. At first this is **GRAND PIANO**.
+4. Turn K7 to choose **HELD**, the guest sound. At first this is **SYNC LEAD**.
+5. Press GLOBE to close the page.
+
+**Note:** If you choose one of these two sounds yourself and later go back to a version before 0.15.0, that version starts with its first settings. Your music and your own sounds stay.
 
 ## The piano
 
@@ -241,7 +280,25 @@ Five sounds for this keyboard stand at the end of the list: 052 RHODES, 053 GRAN
 
 **Note:** The start of each note is a recording of a real Steinway grand piano. The knob Attack and the sound editor do nothing for this sound. Release makes the notes ring longer after you let go.
 
-<img src="images/sound-0.14.5.png" alt="The sound SOFT LEAD in large letters, with three sounds above it and three below it" width="240">
+<img src="images/sound-0.15.1.png" alt="The list of sounds on the whole screen: 008 BRASS SECT in large letters, with six sounds above it and six below it" width="240">
+
+## The bass alone
+
+<img src="images/bass-0.15.0.png" alt="The main screen with BASS 006 DEEP SUB at the top" width="240">
+
+You can play only the bass sound on the keys.
+
+1. Hold OCTAVE - for 0.6 seconds on the main screen. The screen shows **BASS** with the number and the name of the bass sound, and the light of OCTAVE - stays on.
+2. Play the keys. They play only the bass sound, one low note at a time, two octaves below the key.
+3. Turn K4 or press the arrow buttons to choose another bass sound.
+4. Press OCTAVE - or OCTAVE + to move the pitch lower or higher.
+5. Hold OCTAVE - for 0.6 seconds again. Chords and the main sound are back.
+
+**Note:** The octave does not change when you hold OCTAVE -.
+
+**Note:** The chord pads are silent, and the drum pads still play. ARP and NOTE REPEAT do not play the keys.
+
+**Note:** PATCH, the sequencer, the round and the controller mode end this mode too.
 
 ## What the knobs and faders do
 
@@ -356,7 +413,7 @@ When the staff is off, the name is larger.
 
 Turn K6 to the right. Each new key then slides from the note before it, also after a pause. Turn K6 fully to the left to switch it off.
 
-**Each sound has its own glide.** The keyboard keeps it by itself, also after a power-off. The four brass sounds start with 71 ms. All other sounds start without glide. PATCH switches the glide off for the start sound GRAND PIANO only. All other sounds keep their glide.
+**Each sound has its own glide.** The keyboard keeps it by itself, also after a power-off. The four brass sounds start with 71 ms. All other sounds start without glide. PATCH switches the glide off for the start sound only. All other sounds keep their glide.
 
 **Note:** The glide works on the keys and the chords. Notes that you play on the pads do not slide.
 
@@ -466,14 +523,15 @@ You can choose how light a hit is enough for a loud drum. This works for all pad
 
 ## Cat and dog
 
-1. Hold PATCH for one second. The sound CAT comes on.
-2. Play the keys. Each key gives a short meow at its own pitch, and a chord pad gives a choir.
-3. Hit one of the four lower pads on the right. PRR, MEW, MEOW, WOOF and ARF have two calls each, and these take turns.
-4. Hold one of these pads. The call repeats. Press harder, and it goes higher.
-5. Hit the four upper pads. They are drums: KICK, SNR, CLAP and HAT.
-6. Play the keys again. They now play the call of the animal pad that you hit last.
-7. Press the right arrow for DOG. Low keys are a large dog, and high keys are a tiny dog. Press the left arrow for CAT again.
-8. Press PATCH to leave the animals. All calls stop at once.
+1. Press PATCH.
+2. Press the right arrow one time. The sound **054 CAT** comes on.
+3. Play the keys. Each key gives a short meow at its own pitch, and a chord pad gives a choir.
+4. Hit one of the four lower pads on the right. PRR, MEW, MEOW, WOOF and ARF have two calls each, and these take turns.
+5. Hold one of these pads. The call repeats. Press harder, and it goes higher.
+6. Hit the four upper pads. They are drums: KICK, SNR, CLAP and HAT.
+7. Play the keys again. They now play the call of the animal pad that you hit last.
+8. Press the right arrow for DOG. Low keys are a large dog, and high keys are a tiny dog. Press the left arrow for CAT again.
+9. Press PATCH to leave the animals. All calls stop at once.
 
 ```
  CAT    [ kick ][ snare ][ clap ][ hat  ]        DOG    [ kick ][ snare ][ clap ][ hat  ]
@@ -482,11 +540,11 @@ You can choose how light a hit is enough for a loud drum. This works for all pad
 
 <img src="images/cat-0.12.0.png" alt="The screen with the sound CAT, four drums and four calls" width="240">
 
-**Note:** To get the short meow back on the keys, hold PATCH for one second again. Changing between CAT and DOG does the same.
+**Note:** To get the short meow back on the keys, change between CAT and DOG.
 
 **Note:** Low keys make a call longer, and high keys make it shorter. The purr, the growl and the barks have no clear pitch, so they are better for fun than for melodies.
 
-**Note:** The Rhodes, the piano, the cat and the dog are neighbours in the list. From the piano, the left arrow gives the Rhodes and the right arrow gives the cat.
+**Note:** The cat and the dog are sounds 054 and 055, right after **053 GRAND PIANO**. From the piano, the left arrow gives the Rhodes and the right arrow gives the cat, then the dog. You can also choose **CAT** as the **HELD** sound on the GLOBE page **Start, reset**, and call it by holding PATCH for 0.6 seconds.
 
 ## Volume
 
@@ -513,7 +571,7 @@ You can choose how light a hit is enough for a loud drum. This works for all pad
 
 - At the bottom, every fader does nothing. All four down is a clean sound.
 - The filter closes when you push its fader up. The sound becomes darker and a little quieter. Only when the filter is almost closed do high notes go away.
-- The distortion makes the sound rougher and a little louder. In the FX page, its LEVEL sets how loud it is. 70 % is the middle.
+- The distortion makes the sound rougher and a little louder. Between 0 % and 24 %, its share grows evenly from none to full, so low values are softer and fade out without steps. In the FX page, its LEVEL sets how loud it is. 70 % is the middle.
 - How much louder or quieter the two make the sound is your choice: see **How much the effects change the volume**.
 - An effect at the bottom keeps its fader.
 - If more than four effects are on, press FADER BANK for the fifth and the sixth. Press it again for the volumes.
@@ -756,15 +814,15 @@ A whole number, for example 1.00 or 2.00, sounds clean. The numbers between them
 | Control | What it does |
 |---|---|
 | ARP | Arpeggio on or off: the chord is played note by note. After KNOB BANK, K2 to K5 change it. In the sequencer, each row has its own. |
-| NOTE REPEAT | On or off: full, pulsing chords, and drum rolls on the drum pads. Held, it works only while you hold it. In the sequencer: a surprise. |
+| NOTE REPEAT | On or off: full, pulsing chords, and drum rolls on the drum pads. Held, it works only while you hold it. In the sequencer: a surprise. In the round: 8 or 16 steps for the drums. |
 | SCALE | Keeps the keys inside one key, on or off |
-| OCTAVE - and + | Lower or higher |
+| OCTAVE - and + | Lower or higher. Hold OCTAVE - for 0.6 seconds on the main screen for the bass alone. |
 | K1 to K8 | Volume, scale, bass sound, sound, voicing, glide, key, tempo |
 | KNOB BANK | Second set for K2 to K8: arpeggio pattern, speed, octaves and note length, attack, release, drum kit |
 | Pitch wheel, pedal | Bend, sustain |
 | BT | Controller for music software, on or off |
 | PARA | Sound editor. In the sequencer: opens the marked row, and goes back. |
-| GLOBE | Settings, for example the colours. K2 turns the pages, and K4 does the same. On the page **Start, reset**, K5 sets **START** (Bells or Silent) for the sound when the keyboard starts. Held for one second: the first steps. |
+| GLOBE | Settings, for example the colours. K2 turns the pages, and K4 does the same. On the page **Start, reset**, K5 sets **START** (Bells or Silent) for the sound when the keyboard starts, K6 sets **PATCH** (the start sound), and K7 sets **HELD** (the guest sound). Held for one second: the first steps. |
 
 Hold PARA for one second to save a sound that you changed. Hold ARP for one second to open its page.
 

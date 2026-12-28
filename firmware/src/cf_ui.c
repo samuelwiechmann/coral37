@@ -39,6 +39,7 @@ static uint8_t sq_keys_arp(void);               /* (cf_sequi.c: the keys' ARP, a
 #if BOARD_SMK37
 static void sq_keys_arps(cf_arp_t *a);
 static uint8_t smk_repeat;                       /* NOTE REPEAT is on (cf_smk.c) */
+static uint8_t smk_bass;                         /* bass alone on the keys (cf_smk.c) */
 static int cu_in_seq(void) { return cu.scr == SCR_SQ || cu.scr == SCR_SQED; }
 #endif
 static void cf_send_config(void)                 /* the chord settings -> the audio side */
@@ -59,7 +60,7 @@ static void cf_send_config(void)                 /* the chord settings -> the au
     cf_voicing_flags = cs.seq_hint & (CF_VOICE_CENTER | CF_VOICE_SLIDE);
     cfc_shadow = cs.chord;
 #if BOARD_SMK37
-    if (smk_pna.on)                              /* (the pads play notes: a chord kept waits, cf_smk.c smk_pn) */
+    if (smk_pna.on || smk_bass)                  /* (pads as notes, or bass alone: a chord kept waits, cf_smk.c) */
         cfc_shadow.algo = CF_ALG_TOP;
 #endif
     cfp_cfg.glide_always = cs.glide_always;
@@ -91,6 +92,8 @@ static void cf_send_config(void)                 /* the chord settings -> the au
         cfp_cfg.arp_on = 1;
         cfp_cfg.arp.mode = CF_ARP_STABS;
     }
+    if (smk_bass && !cu_in_seq())                /* (bass alone: arpeggio and NOTE REPEAT do not play) */
+        cfp_cfg.arp_on = 0;
 #endif
     cfp_cfg.bpm = cs.bpm;
     xf_bpm = cs.bpm;
@@ -114,6 +117,10 @@ static void cf_send_config(void)                 /* the chord settings -> the au
     trk[CF_PART_DRUMS].p[P_LEVEL] = cs.level_drums;
     cfp_cfg.cpart = sq_live_part();              /* (the keys play the LAYER's sound while it is open) */
     cfp_cfg.bass_only = sq_live_bass();          /* (.. the bass alone in the frame's BASS) */
+#if BOARD_SMK37
+    if (smk_bass && !cfp_cfg.bass_only && !cu_in_seq())
+        cfp_cfg.bass_only = 2;
+#endif
     fm1_irq_on();
     cf_fx_apply(&cs.fx);
     cf_post(CFE_CONFIG, 0, 0, 0);
@@ -229,6 +236,9 @@ static uint8_t smk_mod_turn(uint32_t job, int d)
     return O[clampi(i + d, 0, SMK_MOD_N - 1)];
 }
 static void smk_mod_apply(void);                 /* (cf_smk.c) */
+static const char *smk_patch_name(int held);     /* (cf_smk.c) */
+static void smk_patch_step(int held, int32_t d);
+static void smk_guest_keep(void);
 #else
 #define CF_SAVE_BTN panel.btn[B_SAVE]
 #endif
@@ -506,6 +516,10 @@ static void ui_knob_info(int k, cf_knob_t *o)
             break;
         case 4: /* Reset: K4 the first step */
             if (BOARD_SMK37 && !k) { kfmt(o->name, 12, "START"); kfmt(o->val, 14, cs.boot_sound ? "Bells" : "Silent"); }
+#if BOARD_SMK37
+            if (k == 1) { kfmt(o->name, 12, "PATCH"); kfmt(o->val, 14, smk_patch_name(0)); }
+            if (k == 2) { kfmt(o->name, 12, "HELD"); kfmt(o->val, 14, smk_patch_name(1)); }
+#endif
             if (k == 3) {
                 kfmt(o->name, 12, "ACTION");
                 kfmt(o->val, 14, cfr.arm ? "Reset" : "Keep");
@@ -810,6 +824,8 @@ static void ui_knob_turn(int k, int d)
                 if (cs.boot_sound)
                     cf_boot_go = 1;              /* (heard as it is set) */
             }
+            if (k == 1 || k == 2)
+                smk_patch_step(k == 2, d);
 #endif
             if (k == 3 && !cfr.go) {
                 cfr.arm = (uint8_t)(d > 0);
@@ -1034,6 +1050,11 @@ static void ui_ctx_from_track(uint32_t trk)
 static void ui_open(uint32_t scr)
 {
     uint32_t was = cu.scr;
+#if BOARD_SMK37
+    uint32_t next = scr == was && scr != SCR_HOME ? SCR_HOME : scr;
+    if (cu_guest.on && (next == SCR_EDIT || next == SCR_SAVE || sq_screen(next)))
+        smk_guest_keep();
+#endif
     if (sq_screen(was) && !sq_screen(scr) && scr != SCR_SEQ)
         ui_ctx_from_track(squ.trk);
     cu.scr = (uint8_t)(scr == was && scr != SCR_HOME ? SCR_HOME : scr);
@@ -1043,6 +1064,10 @@ static void ui_open(uint32_t scr)
         cu.sel_btn = sel_first();
     if ((was == SCR_SEQ || sq_screen(was)) != (cu.scr == SCR_SEQ || sq_screen(cu.scr)))
         cf_send_metro();
+#if BOARD_SMK37
+    if (sq_screen(cu.scr))
+        smk_bass = 0;
+#endif
     if (sq_screen(was) || sq_screen(cu.scr) || was == SCR_EDIT || cu.scr == SCR_EDIT || was == SCR_ENV ||
         cu.scr == SCR_ENV || was == SCR_SAVE || cu.scr == SCR_SAVE)   /* (the LAYER open or left: where the keys play,
                                                   * cf_send_config) */
@@ -1484,6 +1509,10 @@ static void ui_note_key_aged(int key, int down, int age_ms);
 static void ui_snd_heard(uint32_t part)
 {
     uint32_t cur = sq_cur_pat();
+#if BOARD_SMK37
+    if (part == CF_PART_CHORD && cu_guest.on)
+        return;
+#endif
     if (cur < SQ_NPAT && cfps.r[cur][part].own) {
         cfps_set(cur, part, &cf_snd[part]);
         cfk_drop(cur + 1u, part);                /* (another sound: its tweak goes) */

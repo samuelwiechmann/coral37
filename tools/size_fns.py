@@ -8,7 +8,7 @@ attribute is an error on variables, so build.py compiles the unit (choralroot.c)
 optimizer, this script adds 'minsize' to those definitions, and the IR is then compiled at -Os
 (without the edit, that round trip is byte-identical to compiling the unit directly). A listed file that is
 missing is skipped (Felucca's UI files stay listed: they are not in ChoralRoot's unit, so their names match nothing).
-  size_fns.py IN.ll OUT.ll"""
+  size_fns.py IN.ll OUT.ll [BOARD]"""
 import re
 import sys
 from pathlib import Path
@@ -22,6 +22,9 @@ SIZE_FILES = ["ui.c", "favorites.c", "icons.c", "ui_graph.c", "ui_draw.c", "ui_m
               # ChoralRoot's UI, screens and stores (not cr_engine.c, cr_out.c, cr_loop.c: they tick in the audio ISR)
               "cr_ui.c", "cr_edit.c", "cr_draw.c", "cr_gfx.c", "cr_pages.c", "cr_bank.c", "cr_name.c", "cr_settings.c",
               "cr_anim.c", "cr_shim.c"]
+# .. and the SMK-37's menus, screens and stores (6 KB; the FM-1's program stays as it is)
+SMK_FILES = ["cf_backup.c", "cf_settings.c", "cf_smkr.c", "cf_smkd.c", "cf_sequi.c", "cf_ui.c", "cf_smk.c", "cf_screens.c",
+             "cf_views.c", "cf_dmui.c", "cf_edit.c"]
 DEF = re.compile(r"^(?:static|void|int|uint\w*|int\w*|const)\b[^;=(]*?\b([A-Za-z_]\w*)\s*\(", re.M)
 IR_DEF = re.compile(r"^(define [^\n]*?@\"?([\w.]+)\"?\([^\n]*\)(?: unnamed_addr| local_unnamed_addr)?)( #\d+[^\n]*\{)$",
                     re.M)
@@ -44,16 +47,16 @@ def definitions(text):
     return names
 
 
-def size_names():
+def size_names(board):
     names = set()
-    for f in SIZE_FILES:
+    for f in SIZE_FILES + (SMK_FILES if board == "smk37" else []):
         if (SRC / f).is_file():
             names.update(definitions((SRC / f).read_text()))
     return names
 
 
-def main(src, dst):
-    names, hit = size_names(), set()
+def main(src, dst, board="fm1"):
+    names, hit = size_names(board), set()
 
     def mark(m):
         if m.group(2) not in names:
@@ -66,4 +69,4 @@ def main(src, dst):
 
 
 if __name__ == "__main__":
-    sys.exit(main(*sys.argv[1:3]))
+    sys.exit(main(*sys.argv[1:4]))

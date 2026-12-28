@@ -1821,11 +1821,22 @@ static void sq_snd_poll(void)
             follow |= part < 2u;
         }
         sq_snd_want(cur, part, &e, &pos);
+#if BOARD_SMK37
+        if (part == CF_PART_CHORD && cu_guest.on) {
+            e = cu_guest.e;
+            pos = cu_guest.pos;
+            o = CFK_GUEST;
+        }
+#endif
         diff = cf_snd[part].engine != e || cf_snd[part].pos != pos;
         /* another sound, or the same one of another owner (HOME's and a pattern's own, two patterns': their tweaks
          * are theirs) */
         if (sq_snd_force || ((diff || cfk_own[part] != o) && !(s->ready && s->pat == cur))) {
-            if (diff || cfk_edited(part))
+            if (diff || cfk_edited(part)
+#if BOARD_SMK37
+                || (part == CF_PART_CHORD && cu_guest.back)
+#endif
+            )
                 cf_pool_load(part, e, pos);      /* (stopped, or it came in without one ready: now; the same sound
                                                   * again without the last owner's tweak) */
             cfk_take(part, o);                   /* (its owner's tweak on it; edits from now on go to it) */
@@ -1835,7 +1846,11 @@ static void sq_snd_poll(void)
 #endif
             follow |= part < 2u;
         }
-        if (nx < SQ_NPAT && nx != cur) {
+        if (nx < SQ_NPAT && nx != cur
+#if BOARD_SMK37
+            && !(part == CF_PART_CHORD && cu_guest.on)
+#endif
+        ) {
             uint32_t o1 = cfps.r[nx][part].own ? nx + 1u : 0u;
             sq_snd_want(nx, part, &ne, &np);
             if (ne == cf_snd[part].engine && np == cf_snd[part].pos && !cfk_edited(part) && !sq_snd_tweaked(o1, part)) {

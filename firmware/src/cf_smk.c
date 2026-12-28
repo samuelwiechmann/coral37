@@ -33,7 +33,8 @@ static void smk_rep_set(int on)
     smk_rep_t = on && cu.now ? cu.now : 0u;
     cf_send_config();
 }
-static struct { uint8_t btn, fired; uint32_t t; } smk_long;   /* the button down (+ 1), for a long press */
+static struct { uint8_t btn, fired; int8_t oct; uint32_t t; } smk_long;   /* button down (+ 1), for a long press */
+static uint8_t smk_bass;                         /* bass alone on the keys (OCTAVE - held on HOME; not kept) */
 static uint8_t smk_fx_mask;                      /* the effects FX, held, switched off (it brings them back) */
 #define SMK_FX_FOUR (1u << CFX_FILTER | 1u << CFX_DIST | 1u << CFX_PHASER | 1u << CFX_REVERB)
 /* the faders are the effects that are on, in the FX panel's order. The effect of fader i now: 0xFF none, 0xF0 + 0..3 the
@@ -83,6 +84,7 @@ static uint8_t smk_tempo_set;                    /* the tempo was set by hand (K
 #define SMK_REMOTE() 0
 #endif
 static uint8_t cf_remote_twin;                   /* .. and the host is Coral37 itself, on a computer (cf_smkr.c) */
+static uint8_t smk_fol_on;                       /* .. or it follows the keyboard as it plays (cf_smkr.c) */
 #define SMK_TWIN() (SMK_REMOTE() && cf_remote_twin)
 static uint8_t smk_name_new;                     /* PATCH: the chord's name leaves the screen (cf_smkv.c) */
 static uint8_t smk_mod_new;                      /* the modulation wheel moved: its name to show */
@@ -191,7 +193,7 @@ static void smk_pn_poll(void)                    /* every frame: do the pads pla
         ;
     on = smk_pn.mode == 1u || (!smk_pn.mode && i < SMK_PN_AUTO && !sq_live_bass());
     if (e == ENGI_PET || smk_rd.on || cu.scr == SCR_EDIT || smk_ck.on || pnl_ctl || SMK_REMOTE() || sq_frame_trk(SQ_DRUMS) ||
-        smk_sq_pats())
+        smk_sq_pats() || smk_bass)
         on = 0;
     smk_pn.gest = i < NELEM(SMK_PN_SND) ? SMK_PN_SND[i].gest : (uint8_t)SMK_G_SWELL;
     smk_pna.gest = on && SMK_PRESS() ? smk_pn.gest : 0u;
@@ -339,6 +341,8 @@ static void smk_pad_down(uint32_t p, uint32_t vel)
     if (smk_sq_pad(p, q, vel))
         return;
     if (q < 8u) {
+        if (smk_bass)
+            return;
         smk_ctap = (uint8_t)(!smk_cdown && cs.chord.algo == CF_ALG_TOP_LOCK && cf_sn.out.buttons == 1u << q ? q + 1u : 0u);
         smk_ctap_t = cu.now;
         smk_cdown |= (uint16_t)(1u << q);
@@ -483,8 +487,191 @@ static void smk_list_open(uint32_t part)
         smk_lst.list = (uint8_t)(1u + part);
     }
 }
+/* ------------------------------------------------- PATCH sound & guest --- */
+static cfk_rec_t cu_guest_rec __attribute__((section(".pool")));   /* the tweak the guest took the place of */
+static cf_sref_t cu_guest_ref;                   /* the sound the guest took the place of, as what it is */
+
+/* PATCH tap (held 0) or hold (held 1) sound, kept in cs.snd_start / cs.snd_held: byte 0 = engine + 1 (0: default),
+ * byte 1 = 0x80 | user slot, 0x7F INIT, or factory preset index. Gone user slot: default again */
+static void smk_patch_where(int held, uint32_t *e, uint32_t *pos)
+{
+    const uint8_t *b = held ? cs.snd_held : cs.snd_start;
+    cf_sref_t r;
+    uint32_t k = b[1], de, idx, ce, cp;
+    const char *dn;
+    memset(&r, 0, sizeof r);
+    r.own = 1;
+    r.engine = (uint8_t)(b[0] - 1u);
+    r.kind = k & 0x80u ? PK_USER : k == 0x7Fu ? PK_INIT : PK_FACTORY;
+    if (r.kind == PK_USER) {
+        char nm[13];
+        r.slot = (uint8_t)(k & 0x7Fu);
+        if (r.slot < UP_SLOTS && up_used(r.slot) && up_rec(r.slot)->engine == r.engine) {
+            up_name(r.slot, nm);
+            r.nck = cfps_nck(nm);
+        }
+    } else {
+        r.fk = (uint8_t)k;
+    }
+    if (b[0] && b[0] <= NENGINES && (r.kind != PK_FACTORY || k < ENGINES[r.engine]->npresets) &&
+        cfps_ref_where(&r, e, pos)) {
+        idx = cf_snd_index(CF_PART_CHORD, *e, *pos);
+        if (idx < cf_snd_count(CF_PART_CHORD)) {
+            cf_snd_at(CF_PART_CHORD, idx, &ce, &cp);
+            if (ce == *e && cp == *pos)
+                return;
+        }
+    }
+    de = held ? ENGI_FM6 : ENGI_PET;
+    dn = held ? "SYNC LEAD" : "GRAND PIANO";
+    *e = de;
+    *pos = 0;
+    for (k = 0; k < ENGINES[de]->npresets; k++)
+        if (cb_streq(ENGINES[de]->presets[k].name, dn))
+            *pos = pool_pos_factory(de, k);
+}
+static void smk_patch_step(int held, int32_t d)
+{
+    int32_t n = (int32_t)cf_snd_count(CF_PART_CHORD);
+    uint32_t e, pos;
+    cf_snd_t m;
+    uint8_t *b = held ? cs.snd_held : cs.snd_start;
+    if (n <= 0)
+        return;
+    smk_patch_where(held, &e, &pos);
+    cf_snd_at(CF_PART_CHORD, (uint32_t)((((int32_t)cf_snd_index(CF_PART_CHORD, e, pos) + d) % n + n) % n), &e, &pos);
+    cf_snd_meta(e, pos, &m);
+    b[0] = (uint8_t)(e + 1u);
+    b[1] = m.kind == PK_USER ? (uint8_t)(0x80u | m.slot) : m.kind == PK_FACTORY ? m.fk : 0x7Fu;
+}
+static const char *smk_patch_name(int held)
+{
+    static cf_snd_t m;
+    uint32_t e, pos;
+    smk_patch_where(held, &e, &pos);
+    cf_snd_meta(e, pos, &m);
+    return m.name;
+}
+static void smk_guest_clear(void) { memset(&cu_guest, 0, sizeof cu_guest); }
+static void smk_guest_tweak(void)                /* the earlier sound is back: restore its unsaved tweak */
+{
+    const cfk_rec_t *r = &cu_guest_rec;
+    track_t *t = &trk[CF_PART_CHORD];
+    const eng_deep_t *d = cfk_deep(t);
+    cu.edited[CF_PART_CHORD] = cu_guest.edited;
+    if (cu_guest.kept && r->blen == (d ? d->blob_size : 0u)) {
+        uint32_t i, st;
+        fm1_irq_off();
+        for (i = 0; i < P_COUNT; i++)
+            if (!param_kept(i) && i != P_GLIDE)
+                t->p[i] = r->p[i];
+        fm1_irq_on();
+        if (d)
+            d->blob_set(t, r->blob);
+        cfk_on[CF_PART_CHORD] = 1;
+        cfk_gen[CF_PART_CHORD] = cf_snd_gen[CF_PART_CHORD];
+        for (st = 0; st < CFK_NST; st++)         /* (do not drop the restored tweak if a drop was still pending) */
+            if (cfk_st[st].drop && cfk_st[st].part == CF_PART_CHORD && cfk_st[st].pat1 == cfk_own[CF_PART_CHORD])
+                cfk_st[st].drop = 0, cfk_st[st].saved = 0;
+    }
+}
+static void smk_guest_keep(void)                 /* scrolling, editor, SAVE, sequencer or round: guest becomes chosen */
+{
+    if (!cu_guest.on)
+        return;
+    cu_guest.on = 0;
+    ui_snd_heard(CF_PART_CHORD);
+    cu_guest.away = cfk_own[CF_PART_CHORD] == cu_guest.own;
+    if (cs.env_link)
+        cf_env_follow();
+}
+static void smk_guest_in(void)
+{
+    uint32_t e, pos;
+    sq_snd_poll();
+    smk_patch_where(1, &e, &pos);
+    if (cf_snd[CF_PART_CHORD].engine == e && cf_snd[CF_PART_CHORD].pos == pos) {
+        smk_show(cf_snd[CF_PART_CHORD].name, "Already chosen", -1);
+        return;
+    }
+    cu_guest.kept = 0;
+    if (cfk_edited(CF_PART_CHORD)) {             /* keep its tweak in RAM and flush to its store if not there yet */
+        int s;
+        cfk_build(CF_PART_CHORD, &cfk_rec);
+        cu_guest_rec = cfk_rec;
+        cu_guest.kept = 1;
+        if (!cr_safe && !cfs_restore_lock && (s = cfk_store_for(CF_PART_CHORD)) >= 0 && cfk_rec.check != cfk_st[s].saved)
+            (void)cfk_write((uint32_t)s, &cfk_rec, ST_NOERASE);
+    }
+    cu_guest.edited = cu.edited[CF_PART_CHORD];
+    cu_guest.was_e = cf_snd[CF_PART_CHORD].engine;
+    cu_guest.was_pos = cf_snd[CF_PART_CHORD].pos;
+    cu_guest.own = cfk_own[CF_PART_CHORD];
+    cu_guest.away = 0;
+    cfps_ref_of(&cu_guest_ref, &cf_snd[CF_PART_CHORD]);
+    cu_guest.e = (uint8_t)e;
+    cu_guest.pos = (uint16_t)pos;
+    fm1_irq_off();
+    cf_stage[CF_PART_CHORD].ready = 0;
+    cu_guest.on = 1;
+    fm1_irq_on();
+    sq_snd_poll();
+    cu.edited[CF_PART_CHORD] = 0;
+    smk_show(cf_snd[CF_PART_CHORD].name, "Hold PATCH: back", -1);
+}
+static void smk_guest_out(void)
+{
+    cf_snd_t *n = &cf_snd[CF_PART_CHORD];
+    cu_guest.on = 0;
+    cu_guest.back = 1;
+    sq_snd_poll();
+    cu_guest.back = 0;
+    if (cfk_own[CF_PART_CHORD] == cu_guest.own && n->engine == cu_guest.was_e && n->pos == cu_guest.was_pos)
+        smk_guest_tweak();
+    if (cs.env_link)
+        cf_env_follow();
+    smk_show("Back", n->name, -1);
+}
+static int smk_guest_return(void)                /* back to the sound from before the guest (0 if gone) */
+{
+    uint32_t e, pos;
+    if (!cfps_ref_where(&cu_guest_ref, &e, &pos))
+        return 0;
+    cf_pool_load(CF_PART_CHORD, e, pos);
+    ui_snd_heard(CF_PART_CHORD);
+    smk_guest_tweak();
+    if (cs.env_link)
+        cf_env_follow();
+    smk_show("Back", cf_snd[CF_PART_CHORD].name, -1);
+    return 1;
+}
+static void smk_guest_toggle(void)
+{
+    if (cu.scr != SCR_HOME) {
+        ui_open(SCR_HOME);
+        cu.scr = SCR_HOME;
+        smk_name_new = 1;
+        ui.force = 1;
+    }
+    if (sqk.on || cf_sn.sq_rec != 0xFFu) {
+        smk_show("First stop REC", "press SEQ REC", -1);
+        return;
+    }
+    if (cu_guest.on) {
+        smk_guest_out();
+    } else if (cu_guest.away) {
+        cu_guest.away = 0;
+        if (!smk_guest_return())
+            smk_guest_in();
+    } else {
+        smk_guest_in();
+    }
+}
+
 static void smk_sound_turn(uint32_t part, int d)
 {
+    if (part == CF_PART_CHORD && cu_guest.on)
+        smk_guest_keep();
     smk_list_open(part);
     cf_snd_step(part, d);
     ui_snd_heard(part);
@@ -522,6 +709,8 @@ static void smk_home(void)                       /* the main screen, the setting
 static void smk_start(void)
 {
     cf_set_t d;
+    uint32_t e, pos;
+    smk_guest_clear();
     smk_rd_out();
     smk_seq_last = 0;
     cs_defaults(&d);
@@ -530,6 +719,7 @@ static void smk_start(void)
     cf_post(CFE_PANIC, 0, 0, 0);                 /* (every note, the rhythm and the loop) */
     cf_post(CFE_TRANSPORT, 0, 0, 0);
     smk_repeat = 0;
+    smk_bass = 0;
     smk_sus = 0;
     smk_pn.mode = 0;
     smk_long.btn = 0;
@@ -571,7 +761,8 @@ static void smk_start(void)
     dm_view = 0xFF;
     if (!cf_sn.ext_clock)
         cs.bpm = DM_RHY[dm_cur()].bpm;
-    cf_snd_find(CF_PART_CHORD, ENGI_PET, "GRAND PIANO");
+    smk_patch_where(0, &e, &pos);
+    cf_pool_load(CF_PART_CHORD, e, pos);
     smk_glide_put(&cf_snd[CF_PART_CHORD], 0);    /* (the start: no Glide; every other sound keeps its own) */
     trk[CF_PART_CHORD].p[P_GLIDE] = 0;
     ui_snd_heard(CF_PART_CHORD);
@@ -689,6 +880,10 @@ static void smk_quiet(void)                      /* all that plays ends, the mai
     cf_xnotes_up_all();
     if (smk_repeat)
         smk_rep_set(0);
+    if (smk_bass) {
+        smk_bass = 0;
+        cf_send_config();
+    }
     cf_post(CFE_PANIC, 0, 0, 0);
     cf_post(CFE_TRANSPORT, 0, 0, 0);
     smk_cdown = 0;
@@ -748,6 +943,51 @@ static void tour_first(void)                     /* a keyboard that has never ha
         n += sq_has(i) != 0;
     if (!n && !tour.never && !cr_safe)
         tour_go(1);
+}
+
+/* both the keyboard and the browser to the same state (follow begin): ends what sounds and plays, leaves the check
+ * and any open list or menu, resets what is not kept in cs, and goes home. Changes no setting, sound or pattern */
+static void smk_same(void)
+{
+    if (pnl_ctl)
+        smk_ctl_set(0);
+    if (cu_guest.on)
+        smk_guest_out();                         /* (the sound that is kept, not its guest) */
+    smk_guest_clear();
+    smk_quiet();
+    smk_kbank = smk_fbank = 0;
+    rnd.dsix = 0;
+    smk_repeat = 0;
+    smk_rep_t = 0;
+    smk_seq_last = 0;
+    smk_fx_mask = 0;
+    smk_ctap = smk_ctouch = smk_pad15 = 0;
+    smk_pp = smk_pp2 = 0;
+    smk_para.t = 0;
+    smk_para.used = 0;
+    smk_sheet.kind = 0;
+    smk_pop.list = 0;
+    smk_mod_new = 0;
+    if (smk_pn.mode == 2u)
+        smk_pn.mode = 0;
+    memset(smk_pn.id, 0, sizeof smk_pn.id);
+    dm_view = 0xFF;
+    smk_tempo_set = cs.bpm != DM_RHY[dm_cur()].bpm;
+    cu.fx_pos = cu.edit_sec = cu.sel_btn = 0;
+    squ.pat = squ.trk = squ.bar = squ.arps = 0;
+    squ.sel_down = squ.writing = squ.nofr = squ.oct_down = squ.ocpy = 0;
+    tour.step = 0;
+    smk_home();
+    smk_pn_poll();
+}
+/* where the firmware is: screen, chord sound, bass sound, tempo, state bits (0x75 and desk_state's "at") */
+static void smk_at(int o[5])
+{
+    o[0] = cu.scr;
+    o[1] = (int)cf_snd_pos(CF_PART_CHORD);
+    o[2] = (int)cf_snd_pos(CF_PART_BASS);
+    o[3] = cs.bpm;
+    o[4] = (cf_sn.sq_on ? 1 : 0) | (cf_sn.dm_on ? 2 : 0) | (smk_rd.on ? 4 : 0) | (pnl_ctl ? 8 : 0);
 }
 
 /* the rhythm page and the SEQUENCER: their buttons as on the FM-1 (cf_ui.c ui_button), by this unit's names: PARA is
@@ -832,12 +1072,14 @@ static void smk_button(uint32_t id)
     case SMK_BTN_LEFT:
     case SMK_BTN_RIGHT:
         if (cu.scr == SCR_HOME)
-            smk_sound_turn(CF_PART_CHORD, d);
+            smk_sound_turn(smk_bass ? CF_PART_BASS : CF_PART_CHORD, d);
         else
             ui_select(d);
         break;
     case SMK_BTN_OCT_DN:
     case SMK_BTN_OCT_UP:
+        if (id == SMK_BTN_OCT_DN)
+            smk_long.oct = cs.chord.octave;
         cs.chord.octave = (int8_t)clampi(cs.chord.octave + d, -3, 3);
         cf_send_config();
         smk_show_n("Octave", cs.chord.octave, 0, -1);
@@ -879,12 +1121,12 @@ static void smk_button(uint32_t id)
         break;
     case SMK_BTN_GLOBE: ui_open(SCR_GLO); break;
     case SMK_BTN_BT: smk_ctl_set(1); break;
-    case SMK_BTN_PATCH:                          /* (held: the cats and dogs, smk_long_press) */
-        smk_start();
-        smk_show("Start", cf_snd[0].name, -1);
-        smk_long.btn = SMK_BTN_PATCH + 1u;
-        smk_long.fired = 0;
-        smk_long.t = cu.now;
+    case SMK_BTN_PATCH:                          /* (tap on release: start; held 0.6 s: guest, smk_long_press) */
+        if (smk_rd.on || sq_screen(cu.scr)) {
+            smk_start();
+            smk_show("Start", cf_snd[0].name, -1);
+            smk_long.btn = 0;
+        }
         break;
     case SMK_BTN_PARA:
         if (cu.scr == SCR_SAVE) {                /* (held 1 s it saves, a tap goes back: cf_save_poll) */
@@ -935,6 +1177,8 @@ static void smk_long_press(uint32_t id)
         cs.chord.algo = smk_pn.algo;
         if (cf_snd[sq_live_part()].engine == ENGI_PET) {
             smk_pn.mode = 0;
+            if (cu_guest.on)
+                smk_guest_keep();
             cf_snd_find(CF_PART_CHORD, ENGI_FM6, "VIBRAPHONE");
             ui_snd_heard(CF_PART_CHORD);
             cf_send_config();
@@ -948,12 +1192,17 @@ static void smk_long_press(uint32_t id)
         smk_show("Pads", "Notes", -1);
         return;
     } else if (id == SMK_BTN_PATCH) {
-        cf_snd_find(CF_PART_CHORD, ENGI_PET, "CAT");
-        ui_snd_heard(CF_PART_CHORD);
-        smk_sound_show(CF_PART_CHORD);
+        smk_guest_toggle();
         return;
     } else if (id == SMK_BTN_PARA && (cu.scr == SCR_EDIT || cu.scr == SCR_HOME)) {
         cf_save_open();
+    } else if (id == SMK_BTN_OCT_DN && cu.scr == SCR_HOME && !smk_rd.on && !smk_ck.on && !pnl_ctl && !SMK_REMOTE()) {
+        cs.chord.octave = smk_long.oct;
+        smk_bass ^= 1u;
+        cf_send_config();
+        smk_name_new = 1;
+        smk_show("Bass alone", smk_bass ? "On" : "Off", -1);
+        return;
     } else if (id == SMK_BTN_GLOBE) {
         tour_hold();
     } else {
@@ -995,8 +1244,14 @@ static void smk_poll(void)                       /* every frame: the buttons tha
     smk_roll.kit = (uint8_t)dm_kit(dm_cur());
     smk_pn_poll();
     smk_roll.on = !smk_repeat || smk_pna.on || smk_rd.on || sq_screen(cu.scr) || cu.scr == SCR_EDIT || pnl_ctl ? 0u : smk_pet() ? 0x0Fu : smk_piano() ? 0x7Fu : 0xFFu;
+    if (cu_guest.away && cfk_own[CF_PART_CHORD] != cu_guest.own)
+        cu_guest.away = 0;
     if (smk_long.btn) {
         if (!((fm1_in.buttons >> (smk_long.btn - 1u)) & 1u)) {
+            if (smk_long.btn == SMK_BTN_PATCH + 1u && !smk_long.fired) {
+                smk_start();
+                smk_show("Start", cf_snd[0].name, -1);
+            }
             smk_long.btn = 0;
         } else if (!smk_long.fired && cu.now - smk_long.t >= (smk_long.btn == SMK_BTN_GLOBE + 1u ? 1000u : 600u)) {
             smk_long.fired = 1;
@@ -1112,7 +1367,7 @@ static void smk_knob(uint32_t kn, int d)         /* K2..K8 (kn 2..8) turned d cl
             if (cu.scr == SCR_EDIT)
                 smk_edit_sound(kn == 3u ? CF_PART_BASS : CF_PART_CHORD, d);
             else
-                smk_sound_turn(kn == 3u ? CF_PART_BASS : CF_PART_CHORD, d);
+                smk_sound_turn(kn == 3u || (cu.scr == SCR_HOME && smk_bass) ? CF_PART_BASS : CF_PART_CHORD, d);
             return;
         case 5:
             cf_voicing_steps = (int8_t)clampi(cf_voicing_steps + d, -12, 12);
@@ -1174,6 +1429,13 @@ static void smk_input(uint32_t pressed)
 {
     uint32_t i;
     int32_t d;
+    if (smk_long.btn == SMK_BTN_PATCH + 1u && !((fm1_in.buttons >> SMK_BTN_PATCH) & 1u)) {
+        if (!smk_long.fired) {
+            smk_start();
+            smk_show("Start", cf_snd[0].name, -1);
+        }
+        smk_long.btn = 0;
+    }
     for (i = 0; i < FM1_NBTN; i++)
         if ((pressed >> i) & 1u) {
             smk_button(i);
@@ -1189,8 +1451,9 @@ static void smk_input(uint32_t pressed)
         for (i = 2; i < 4u; i++) {               /* K3, K4 on the way to the next click: the list is there already */
             int32_t c = fm1_in.enc_cnt[i];
             if ((c > 1 || c < -1) && smk_enc_rest[i] < 50u) {
-                smk_list_open(i == 2u ? CF_PART_BASS : CF_PART_CHORD);
-                smk_sound_show(i == 2u ? CF_PART_BASS : CF_PART_CHORD);
+                uint32_t part = i == 2u || smk_bass ? CF_PART_BASS : CF_PART_CHORD;
+                smk_list_open(part);
+                smk_sound_show(part);
             }
         }
 }
@@ -1311,7 +1574,7 @@ static void smk_pedal_poll(void)                 /* every frame */
     if (!smk_piano() && !smk_rd.on)
         smk_sus = 0;
     on = smk_pedal_on || (smk_sus && !smk_rd.on);
-    hold = on && (cu.arp_on || smk_repeat);
+    hold = on && !smk_bass && (cu.arp_on || smk_repeat);
     cfp_sus = (uint8_t)(on && !hold);
     if ((cf_sn.out.hold != 0) != hold && cu.now - sent > 60u) {   /* (HOLD's key is a tap: once, then its answer) */
         sent = cu.now;
@@ -1457,10 +1720,10 @@ static void smk_leds(void)
         fm1_led[i] = 0;
     fm1_led[SMK_BTN_KNOB_BANK] = smk_kbank;
     fm1_led[SMK_BTN_FADER_BANK] = smk_fbank != 0;
-    fm1_led[SMK_BTN_OCT_DN] = cs.chord.octave < 0;
+    fm1_led[SMK_BTN_OCT_DN] = cs.chord.octave < 0 || smk_bass;
     fm1_led[SMK_BTN_OCT_UP] = cs.chord.octave > 0;
     fm1_led[SMK_BTN_ARP] = smk_rd.on ? rnd.arp : sq_keys_arp();
-    fm1_led[SMK_BTN_REPEAT] = sq_swap || (smk_repeat && !sq_screen(cu.scr));
+    fm1_led[SMK_BTN_REPEAT] = smk_rd.on ? rnd.dsix : sq_swap || (smk_repeat && !sq_screen(cu.scr));
     fm1_led[SMK_BTN_SCALE] = cs.chord.quantize != CF_Q_OFF;
     fm1_led[SMK_BTN_CHORD] = cs.chord.algo == CF_ALG_TOP_LOCK && !smk_pna.on;
     fm1_led[SMK_BTN_GLOBE] = cu.scr == SCR_GLO || (smk_rd.on && smk_rd.menu);

@@ -15,6 +15,9 @@ enum {
     CFR_END = 1, CFR_DECODE_ERR = 1, CFR_RESET = 2,
     CFR_TOUCH_VEL = 1, CFR_TOUCH_PRESS = 2,
     CFR_TWIN = 0x70, CFR_TWIN_R = 0x71, CFR_TWIN_LIGHTS = 0x72   /* (the SMK-37's own: cf_smkr.c) */
+#if BOARD_SMK37
+    , CFR_FOL = 0x73, CFR_FOL_R = 0x74, CFR_FOL_STAT = 0x75
+#endif
 };
 
 static uint8_t cfr_body[CFR_BODY_MAX] __attribute__((section(".pool")));
@@ -33,10 +36,10 @@ static struct {
 } cfr_state = {.status = CFR_RESET};
 
 #if BOARD_SMK37
-#include "cf_smkr.c"             /* this panel as an FM-1's */
-#define CFR_IN rsm.in
 #define CFR_ROOM(n) (usb.config && !tx_stall && tx_room() > TX_KEEP + (n))
 #define CFR_SX_ROOM(n) (SXQ - (so_w - so_r) >= (n))
+#include "cf_smkr.c"             /* this panel as an FM-1's */
+#define CFR_IN rsm.in
 #else
 #define CFR_IN fm1_in
 #endif
@@ -267,6 +270,9 @@ static void cf_remote_end(void)
 
 static void cfr_start(uint32_t keepalive)
 {
+#if BOARD_SMK37
+    fol_end();
+#endif
     if (cf_remote_active) {
         /* Drop unsent events from the previous session. */
         uint32_t irq = irq_save();
@@ -457,6 +463,10 @@ static int cf_remote_sysex(const uint8_t *p, uint32_t n)
 
     if (cf_remote_active && (!usb.config || usb.suspended || cf_remote_usb_epoch != cfr_state.usb_epoch))
         cf_remote_end();
+#if BOARD_SMK37
+    if (smk_fol.on && (!usb.config || usb.suspended || cf_remote_usb_epoch != smk_fol.usb_epoch))
+        fol_end();
+#endif
 
     uint32_t size = 0;
     for (uint32_t at = 5; at < n - 1u;) {
@@ -511,6 +521,18 @@ static int cf_remote_sysex(const uint8_t *p, uint32_t n)
         if (SMK_TWIN() && size >= 51u)
             rsm_twin_lights(cfr_body);
         break;
+    case CFR_FOL:
+        if (!size)
+            break;
+        if (cfr_body[0] == 1u && usb.config && !usb.suspended)
+            fol_begin(size >= 3u ? cfr_rd16(cfr_body + 1) : 0u);
+        else if (cfr_body[0] == 2u && smk_fol.on)
+            smk_fol.last_rx = fm1_ms;
+        else if (cfr_body[0] == 0u) {
+            fol_end();
+            cfr_send(CFR_ACK, 0, 0);
+        }
+        break;
 #endif
     case CFR_LEDS:
         if (cf_remote_active && size >= 45u)
@@ -535,6 +557,10 @@ static int cf_remote_sysex(const uint8_t *p, uint32_t n)
 static void cf_remote_tick(void)
 {
     uint32_t now = fm1_ms;
+#if BOARD_SMK37
+    if (smk_fol.on)
+        fol_tick(now);
+#endif
     if (!cf_remote_active)
         return;
     if (!usb.config || usb.suspended || cf_remote_usb_epoch != cfr_state.usb_epoch ||

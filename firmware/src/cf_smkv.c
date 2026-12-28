@@ -483,13 +483,13 @@ static void smk_accent_now(void)
     if (cu.scr == SCR_EDIT)
         smk_edit_pal(c);
 }
-static const char *const SMK_KIND[3] = {"FM", "ANALOG", "RECORDED"};
+static const char *const SMK_KIND[3] = {"FM", "VA", "REC"};
 /* the list of sounds goes with the knob, between two clicks too (a click is four counts): the small rows roll with it. The
  * large name stays in the middle and jumps to the next one, so that it can be read: near the click, or when it comes.
  * Never more than three rows behind the knob */
 static int smk_list_part(uint32_t part)          /* how far the part's knob stands from its last click, in counts */
 {
-    uint32_t e = part == CF_PART_BASS ? 2u : 3u;
+    uint32_t e = part == CF_PART_BASS ? (smk_bass && smk_enc_rest[3] < smk_enc_rest[2] ? 3u : 2u) : 3u;
     int c = fm1_in.enc_cnt[e];
     if (cu.scr != SCR_HOME || smk_kbank || smk_rd.on || (c > -2 && c < 2 && smk_enc_rest[e] >= 50u))
         return 0;                                /* (one count at rest: how the knob lies in its click, no turn) */
@@ -527,29 +527,32 @@ static uint32_t smk_kind_at(uint32_t part, uint32_t idx, cf_snd_t *m)
     cf_snd_meta(e, pos, m);
     return m->engine == ENGI_FM6 ? 0u : m->engine == ENGI_VA ? 1u : 2u;
 }
-/* the window, 42 px high: the sound's name large, faintly on the colour of its kind, which stands at the right. Two of
- * them pass while it jumps to the next */
+/* the window, 42 px high: the number and the sound's name large, faintly on the colour of its kind, which stands at the
+ * right if there is room. Two of them pass while it jumps to the next */
 static void smk_draw_sound(int y)
 {
     uint32_t part = smk_pop.list - 1u, n = cf_snd_count(part), i;
-    int f = (int)(smk_lst.big & 255);
+    int f = (int)(smk_lst.big & 255), nw = fb_text_w(&CF_FONT_UI, "000", 2), nx = 14 + nw + 6;
     if (!n)
         return;
     fb_rect(6, y, 228, 42, FL_BG);
     fb_clip(6, y, 234, y + 42);
     for (i = 0; i < 2u; i++) {
         uint32_t idx = ((uint32_t)(smk_lst.big >> 8) + i) % n, k;
-        int yy = y + ((int)i * 256 - f) * 44 / 256;
+        int yy = y + ((int)i * 256 - f) * 44 / 256, w2, sc, mw;
         cf_snd_t m;
         char b[4];
         k = smk_kind_at(part, idx, &m);
         snd_num(idx, b);
+        w2 = fb_text_w(&CF_FONT_UI, m.name, 2);
+        sc = nx + w2 <= 232 ? 2 : 1;
+        mw = sc == 2 ? w2 : fb_text_w(&CF_FONT_UI, m.name, 1);
         fb_rect(6, yy, 228, 42, SMK_SNDB(k, 2));
         fb_rect(6, yy, 4, 42, SMK_DC(SMK_KIND_DC[k]));
-        fb_text(&CF_FONT_UI, 40 - fb_text_w(&CF_FONT_UI, b, 1), yy + 2, b, FL_INK2, 1);
-        fb_text(&CF_FONT_UI, 44, yy + 2, smk_pop.name, FL_INK2, 1);
-        fb_text_r(&CF_FONT_UI, 228, yy + 2, SMK_KIND[k], SMK_DC(SMK_KIND_DC[k]), 1);
-        fb_text(&CF_FONT_UI, 16, yy + 13, m.name, FL_INK, 2);
+        fb_text(&CF_FONT_UI, 14 + nw - fb_text_w(&CF_FONT_UI, b, 2), yy + 7, b, SMK_DC(SMK_KIND_DC[k]), 2);
+        fb_text(&CF_FONT_UI, nx, yy + (sc == 2 ? 7 : 14), m.name, FL_INK, sc);
+        if (nx + mw + 4 <= 228 - fb_text_w(&CF_FONT_UI, SMK_KIND[k], 1))
+            fb_text_r(&CF_FONT_UI, 228, yy + 2, SMK_KIND[k], SMK_DC(SMK_KIND_DC[k]), 1);
     }
     fb_unclip();
 }
@@ -567,31 +570,30 @@ static void smk_draw_pop(int y)                  /* the control moved last: 44 p
         fb_rect(120, y + 9, 106 * smk_pop.bar / 255, 3, C_ACC(1));
     }
 }
-/* a sound chosen: its name large, three before it and three after it small, fainter the farther they are. The stripe at the
+/* a sound chosen, on the whole screen under the top bar (nobody looks at the keys then): its name large, six before it and
+ * six after it small, fainter the farther they are. The stripe at the
  * left and the faint band: the kind of sound. Every other band is a little lighter, and it goes with its row: so the eye can
  * follow the movement */
 static void smk_draw_list(void)
 {
-    static const uint8_t INK[5] = {FL_INK2, FL_INK2, FL_INK2, FL_INK3, FL_INK3};
     uint32_t part = smk_pop.list - 1u, n = cf_snd_count(part);
     int f = (int)(smk_lst.pos & 255), i, half;
-    fb_rect(0, 16, FB_W, 128, FL_BG);
-    smk_draw_sound(60);
+    smk_draw_sound(108);
     for (half = 0; half < 2 && n; half++) {      /* above the window, under it */
-        fb_clip(0, half ? 103 : 17, FB_W, half ? 146 : 59);
-        for (i = half ? 0 : -4; i <= (half ? 5 : 0); i++) {
-            int d = i * 256 - f, y = (half ? 90 : 59) + (d * 14 - (d < 0 ? 255 : 0)) / 256;   /* (d: rows from the middle) */
-            uint32_t idx = (uint32_t)((int)(smk_lst.pos >> 8) + i + (int)n * 2) % n, k;
+        fb_clip(0, half ? 151 : 17, FB_W, half ? 240 : 107);
+        for (i = half ? 0 : -7; i <= (half ? 8 : 0); i++) {
+            int d = i * 256 - f, y = (half ? 136 : 107) + (d * 15 - (d < 0 ? 255 : 0)) / 256;   /* (d: rows from the middle) */
+            uint32_t idx = (uint32_t)((int)(smk_lst.pos >> 8) + i + (int)n * 8) % n, k;
             cf_snd_t m;
             char b[4];
             if (half ? d <= 0 : d >= 0)
                 continue;
             k = smk_kind_at(part, idx, &m);
             snd_num(idx, b);
-            fb_rect(6, y, 228, 13, SMK_SNDB(k, idx & 1u));
-            fb_rect(6, y, 4, 13, SMK_DC(SMK_KIND_DC[k]));
-            fb_text(&CF_FONT_UI, 40 - fb_text_w(&CF_FONT_UI, b, 1), y - 1, b, FL_INK3, 1);
-            fb_text(&CF_FONT_UI, 44, y - 1, m.name, INK[(d < 0 ? -d + 128 : d + 128) >> 8 & 3], 1);
+            fb_rect(6, y, 228, 14, SMK_SNDB(k, idx & 1u));
+            fb_rect(6, y, 4, 14, SMK_DC(SMK_KIND_DC[k]));
+            fb_text(&CF_FONT_UI, 40 - fb_text_w(&CF_FONT_UI, b, 1), y - 1, b, SMK_DC(SMK_KIND_DC[k]), 1);
+            fb_text(&CF_FONT_UI, 44, y - 1, m.name, (d < 0 ? -d : d) < 1152 ? FL_INK : FL_INK2, 1);
         }
     }
     fb_unclip();
@@ -687,6 +689,7 @@ static void rd_menu(void)
 static void smk_draw_round(void)
 {
     static const int8_t X[8] = {0, 71, 100, 71, 0, -71, -100, -71};   /* (from the top, with the clock) */
+    static const int8_t H[8] = {38, 92, 92, 38, -38, -92, -92, -38};  /* (between two steps) */
     static const char *const D[4] = {"KICK", "SNR", "CLAP", "HAT"};
     uint32_t i, k;
     char b[4];
@@ -716,9 +719,13 @@ static void smk_draw_round(void)
             for (k = 1; k < s->n; k++)           /* (a chord: its other notes on it) */
                 rd_disc(x - 9 + (int)k * 6, y, 3, RD_C(smk_rd_hue(s->key[k])));
         }
-        for (k = 0; k < 4u; k++)
-            if (rnd.d[i][k].vel)
-                rd_disc(71 + X[i] * (32 - (int)k * 7) / 100, 88 + X[(i + 6u) & 7u] * (32 - (int)k * 7) / 100, at ? 3 : 2, at ? FL_INK : SMK_DC(k));
+        for (k = 0; k < 4u; k++) {
+            if (rnd.d[2u * i][k].vel)
+                rd_disc(71 + X[i] * (32 - (int)k * 7) / 100, 88 + X[(i + 6u) & 7u] * (32 - (int)k * 7) / 100, at ? 3 : 2,
+                        at ? FL_INK : SMK_DC(k));
+            if (rnd.d[2u * i + 1u][k].vel)
+                rd_disc(71 + H[i] * (61 - (int)k * 7) / 100, 88 + H[(i + 6u) & 7u] * (61 - (int)k * 7) / 100, 1, SMK_DC(k));
+        }
     }
     if (smk_rd.menu) {
         ;
@@ -763,27 +770,10 @@ static void smk_draw_round(void)
 static void smk_draw_home(void)
 {
     char num[5];
+    int list_on;
     if (smk_rd.on) {
         smk_draw_round();
         return;
-    }
-    fb_fill(FL_BG);
-    draw_topbar("", 0);
-    snd_num(cf_snd_pos(CF_PART_CHORD), num);     /* (its number, as on the FM-1) */
-    num[3] = ' ';
-    num[4] = 0;
-    {                                            /* (between the buttons that choose it) */
-        int x = 6 + draw_chip(6, Y_TOP + 1, "<") + 5;
-        x += fb_text(&CF_FONT_UI, x, Y_TOP + 1, num, FL_INK2, 1);
-        x += fb_text(&CF_FONT_UI, x, Y_TOP + 1, cf_snd[CF_PART_CHORD].name,
-                     SMK_SNDC(smk_kind(CF_PART_CHORD)), 1);
-        draw_chip(x + 5, Y_TOP + 1, ">");
-    }
-    if (cf_sn.running) {                         /* the beat */
-        int i;
-        for (i = 0; i < cs.beats; i++)
-            fb_rect(208 - (cs.beats - i) * 7, Y_TOP + 6, 5, 5,
-                    i == (cf_sn.beat + cs.beats - 1) % cs.beats ? C_ACC(0) : FL_BG3);
     }
     {
         static uint32_t live;
@@ -798,7 +788,34 @@ static void smk_draw_home(void)
         smk_w.n = 0;
     }
     name_update();
+    list_on = !(cu.pop == POP_MSG && (int32_t)(cu.now - cu.pop_until) < 0) && smk_list_on();
+    fb_fill(FL_BG);
+    draw_topbar(list_on ? (smk_pop.list - 1u ? "BASS SOUNDS" : "CHORD SOUNDS") : "", 0);
+    if (!list_on) {                              /* (between the buttons that choose it) */
+        uint32_t part = smk_bass ? CF_PART_BASS : CF_PART_CHORD;
+        int x = 6 + draw_chip(6, Y_TOP + 1, "<") + 5;
+        snd_num(cf_snd_pos(part), num);          /* (its number, as on the FM-1) */
+        num[3] = ' ';
+        num[4] = 0;
+        if (smk_bass)
+            x += fb_text(&CF_FONT_UI, x, Y_TOP + 1, "BASS ", SMK_ROW(SQ_BASS, 1), 1);
+        x += fb_text(&CF_FONT_UI, x, Y_TOP + 1, num, FL_INK2, 1);
+        x += fb_text(&CF_FONT_UI, x, Y_TOP + 1, cf_snd[part].name, SMK_SNDC(smk_kind(part)), 1);
+        draw_chip(x + 5, Y_TOP + 1, ">");
+    }
+    if (cf_sn.running) {                         /* the beat */
+        int i;
+        for (i = 0; i < cs.beats; i++)
+            fb_rect(208 - (cs.beats - i) * 7, Y_TOP + 6, 5, 5,
+                    i == (cf_sn.beat + cs.beats - 1) % cs.beats ? C_ACC(0) : FL_BG3);
+    }
     smk_w_feed();
+    if (list_on) {
+        smk_accent_now();
+        smk_list_move(smk_pop.list - 1u);
+        smk_draw_list();
+        return;
+    }
     smk_field(smk_sheet.kind || !cu_name[0] || cu_name_single ? SMF_NONE : cu_ch.field);
     smk_accent_now();
     fb_rect(0, 16, FB_W, 128, FLD_BG);
@@ -821,12 +838,7 @@ static void smk_draw_home(void)
             draw_chip_text_c(y + 14, a, FL_INK);
         }
     } else if (smk_pop.until && smk_pop.list && !tour.step) {
-        if (smk_list_on()) {
-            smk_list_move(smk_pop.list - 1u);
-            smk_draw_list();
-        }
-        else
-            smk_draw_state();
+        smk_draw_state();
     } else if (smk_pop.until) {
         smk_draw_pop(tour.step ? 69 : 98);
     } else if (!tour.step) {
