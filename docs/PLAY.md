@@ -1,4 +1,4 @@
-# Playing Coral37 0.16.0
+# Playing Coral37 0.16.1
 
 Switch it on and play. The first start gives you the grand piano. After that, the keyboard starts as you left it.
 
@@ -224,7 +224,7 @@ Some sounds are fun to hit. With these sounds, the sixteen pads play single note
 
 ## Sounds
 
-The two arrows and K4 go through all sounds, one by one. The top of the screen says **CHORD SOUNDS** or **BASS SOUNDS**. The number is large and stands to the left of the name, in the colour of the kind of sound. The list uses the whole screen: above and below it, you see the six sounds before and the six sounds after it, with their numbers in the same colour. A short time after the last turn, the keys on the screen come back. With each click of K4, all names change in their places. Nothing moves. The first start chooses number 053, the piano. PATCH chooses the start sound, at first the piano. K3 changes the bass sound.
+The two arrows and K4 go through all sounds, one by one. The top of the screen says **CHORD SOUNDS** or **BASS SOUNDS**. The number is large and stands to the left of the name, in the colour of the kind of sound. The list uses the whole screen: above and below it, you see the six sounds before and the six sounds after it, with their numbers in the same colour. A short time after the last turn, the keys on the screen come back. The small names roll with K4, also between two clicks. The large name stands still in the middle and switches to the next sound. The first start chooses number 053, the piano. PATCH chooses the start sound, at first the piano. K3 changes the bass sound.
 
 The faint colour behind the name shows how a sound is made. The stripe on the left shows it for the other sounds:
 

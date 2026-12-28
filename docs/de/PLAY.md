@@ -1,4 +1,4 @@
-# So spielst du Coral37 0.16.0
+# So spielst du Coral37 0.16.1
 
 Schalte das Keyboard ein und spiele los. Beim ersten Start hörst du den Flügel. Danach startet das Keyboard so, wie du es verlassen hast.
 
@@ -224,7 +224,7 @@ Manche Klänge lassen sich gut anschlagen. Bei diesen Klängen spielen die sechz
 
 ## Klänge
 
-Die beiden Pfeiltasten und K4 gehen alle Klänge einzeln durch. Oben auf dem Bildschirm steht **CHORD SOUNDS** (Akkordklänge) oder **BASS SOUNDS** (Bassklänge). Die Nummer ist groß und steht links neben dem Namen, in der Farbe der Klangart. Die Liste nutzt den ganzen Bildschirm: Darüber und darunter siehst du die sechs Klänge davor und die sechs danach, mit ihren Nummern in derselben Farbe. Kurze Zeit nach dem letzten Drehen kommen die Tasten auf dem Bildschirm zurück. Bei jeder Raste von K4 wechseln alle Namen an ihrem Platz. Nichts bewegt sich. Beim ersten Start wird Nummer 053 gewählt, das Klavier. PATCH wählt den Startklang, zuerst das Klavier. K3 ändert den Bassklang.
+Die beiden Pfeiltasten und K4 gehen alle Klänge einzeln durch. Oben auf dem Bildschirm steht **CHORD SOUNDS** (Akkordklänge) oder **BASS SOUNDS** (Bassklänge). Die Nummer ist groß und steht links neben dem Namen, in der Farbe der Klangart. Die Liste nutzt den ganzen Bildschirm: Darüber und darunter siehst du die sechs Klänge davor und die sechs danach, mit ihren Nummern in derselben Farbe. Kurze Zeit nach dem letzten Drehen kommen die Tasten auf dem Bildschirm zurück. Die kleinen Namen rollen mit K4 mit, auch zwischen zwei Rasten. Der große Name steht still in der Mitte und wechselt dort zum nächsten Klang. Beim ersten Start wird Nummer 053 gewählt, das Klavier. PATCH wählt den Startklang, zuerst das Klavier. K3 ändert den Bassklang.
 
 Die schwache Farbe hinter dem Namen zeigt, wie ein Klang entsteht. Der Streifen links zeigt sie für die anderen Klänge:
 

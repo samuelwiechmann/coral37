@@ -493,6 +493,36 @@ static uint32_t smk_list_at(uint32_t part)
     sq_snd_want(squ.pat, part, &e, &pos);
     return cf_snd_index(part, e, pos);
 }
+/* the list of sounds goes with the knob, between two clicks too (a click is four counts): the small rows roll with it. The
+ * large name stands still in the middle and switches there. Never more than three rows behind the knob */
+static int smk_list_part(uint32_t part)          /* how far the part's knob stands from its last click, in counts */
+{
+    uint32_t e = cu.scr == SCR_SQ ? 5u : part == CF_PART_BASS ? (smk_bass && smk_enc_rest[3] < smk_enc_rest[2] ? 3u : 2u) : 3u;
+    int c = fm1_in.enc_cnt[e];
+    if ((cu.scr != SCR_HOME && cu.scr != SCR_SQ) || smk_kbank || smk_rd.on || (c > -2 && c < 2 && smk_enc_rest[e] >= 50u))
+        return 0;                                /* (one count at rest: how the knob lies in its click, no turn) */
+    return clampi(c, 1 - SMK_ENC_DIV, SMK_ENC_DIV - 1);
+}
+static int32_t smk_way(int32_t from, int32_t to, int32_t n)   /* the shorter way round */
+{
+    return ((to - from) % n + n + n / 2) % n - n / 2;
+}
+static void smk_list_move(uint32_t part)
+{
+    int32_t n = (int32_t)cf_snd_count(part) * 256, at = (int32_t)smk_list_at(part) * 256, c = smk_list_part(part), to, d,
+            dt = (int32_t)(cu.frame_dt < 40u ? cu.frame_dt : 40u);
+    if (n <= 0)
+        return;
+    if (smk_lst.list != 1u + part)
+        smk_lst.pos = at;
+    smk_lst.list = (uint8_t)(1u + part);
+    to = at + c * (256 / SMK_ENC_DIV);
+    d = clampi(smk_way(smk_lst.pos, to, n), -768, 768);
+    d -= d * dt / 56 + (d > 0 ? 3 : d < 0 ? -3 : 0);
+    if (d > -10 && d < 10)
+        d = 0;
+    smk_lst.pos = ((to - d) % n + n) % n;
+}
 static uint32_t smk_kind_at(uint32_t part, uint32_t idx, cf_snd_t *m)
 {
     uint32_t e, pos;
@@ -538,27 +568,33 @@ static void smk_draw_pop(int y)                  /* the control moved last: 44 p
         fb_rect(120, y + 9, 106 * smk_pop.bar / 255, 3, C_ACC(1));
     }
 }
-/* the list over the whole screen: the sound chosen large in the middle, six before it and six after it small. A click changes
- * the names where they are: nothing moves. The stripe at the left and the faint band: the kind of sound */
+/* a sound chosen, on the whole screen under the top bar (nobody looks at the keys then): its name large, six before it and
+ * six after it small, fainter the farther they are. The stripe at the
+ * left and the faint band: the kind of sound. Every other band is a little lighter, and it goes with its row: so the eye can
+ * follow the movement */
 static void smk_draw_list(void)
 {
-    uint32_t part = smk_pop.list - 1u, n = cf_snd_count(part), at = smk_list_at(part);
-    int i;
+    uint32_t part = smk_pop.list - 1u, n = cf_snd_count(part);
+    int f = (int)(smk_lst.pos & 255), i, half;
     smk_draw_sound(108);
-    for (i = -6; i <= 6 && n; i++) {
-        uint32_t idx = (at + n * 8u + (uint32_t)i) % n, k;
-        int y = (i < 0 ? 107 : 136) + i * 15;
-        cf_snd_t m;
-        char b[4];
-        if (!i)
-            continue;
-        k = smk_kind_at(part, idx, &m);
-        snd_num(idx, b);
-        fb_rect(6, y, 228, 14, SMK_SNDB(k, (uint32_t)i & 1u));
-        fb_rect(6, y, 4, 14, SMK_DC(SMK_KIND_DC[k]));
-        fb_text(&CF_FONT_UI, 40 - fb_text_w(&CF_FONT_UI, b, 1), y - 1, b, SMK_DC(SMK_KIND_DC[k]), 1);
-        fb_text(&CF_FONT_UI, 44, y - 1, m.name, i > -5 && i < 5 ? FL_INK : FL_INK2, 1);
+    for (half = 0; half < 2 && n; half++) {      /* above the window, under it */
+        fb_clip(0, half ? 151 : 17, FB_W, half ? 240 : 107);
+        for (i = half ? 0 : -7; i <= (half ? 8 : 0); i++) {
+            int d = i * 256 - f, y = (half ? 136 : 107) + (d * 15 - (d < 0 ? 255 : 0)) / 256;   /* (d: rows from the middle) */
+            uint32_t idx = (uint32_t)((int)(smk_lst.pos >> 8) + i + (int)n * 8) % n, k;
+            cf_snd_t m;
+            char b[4];
+            if (half ? d <= 0 : d >= 0)
+                continue;
+            k = smk_kind_at(part, idx, &m);
+            snd_num(idx, b);
+            fb_rect(6, y, 228, 14, SMK_SNDB(k, idx & 1u));
+            fb_rect(6, y, 4, 14, SMK_DC(SMK_KIND_DC[k]));
+            fb_text(&CF_FONT_UI, 40 - fb_text_w(&CF_FONT_UI, b, 1), y - 1, b, SMK_DC(SMK_KIND_DC[k]), 1);
+            fb_text(&CF_FONT_UI, 44, y - 1, m.name, (d < 0 ? -d : d) < 1152 ? FL_INK : FL_INK2, 1);
+        }
     }
+    fb_unclip();
 }
 static const char *smk_list_title(void) { return smk_pop.list == 1u ? "CHORD SOUNDS" : smk_pop.list == 2u ? "BASS SOUNDS" : "LAYER SOUNDS"; }
 /* the same in the sequencer (K6 on a row). 1: drawn, in place of its page */
@@ -568,6 +604,7 @@ static int smk_draw_seqlist(void)
         return 0;
     fb_fill(FL_BG);
     draw_topbar(smk_list_title(), 0);
+    smk_list_move(smk_pop.list - 1u);
     smk_draw_list();
     cf_present();
     return 1;
@@ -786,6 +823,7 @@ static void smk_draw_home(void)
     smk_w_feed();
     if (list_on) {
         smk_accent_now();
+        smk_list_move(smk_pop.list - 1u);
         smk_draw_list();
         return;
     }

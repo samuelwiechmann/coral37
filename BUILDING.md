@@ -14,10 +14,10 @@ The three files that the build needs from the maker's SDK are in `tools/sdk`.
 
 ```sh
 export TZ=UTC
-sh build.sh smk37 --release 0.16.0
+sh build.sh smk37 --release 0.16.1
 ```
 
-The package is `build/coral37-0.16.0.fwsc`. The build repeats byte by byte, so you can compare its checksum with the file `SHA256SUMS` of the release.
+The package is `build/coral37-0.16.1.fwsc`. The build repeats byte by byte, so you can compare its checksum with the file `SHA256SUMS` of the release.
 
 `build.sh` can also make packages for the Elite and the MKE-P37 (`sh build.sh smk37 elite`). **Nobody has tried them on a real keyboard.** `sh build.sh` without a name builds CoralFlower for the FM-1.
 
@@ -35,7 +35,7 @@ The tests need this build without `--release`. They run on the computer and take
 `desk/src/coral37.wasm` is the same firmware for the browser.
 
 ```sh
-sh tools/emu/web/build_desk.sh "Coral37 0.16.0" desk/src/coral37.wasm
+sh tools/emu/web/build_desk.sh "Coral37 0.16.1" desk/src/coral37.wasm
 node desk/src/build.mjs
 node desk/tests/desk_test.mjs
 node desk/tests/twin_test.mjs
@@ -47,7 +47,7 @@ The head of `tools/emu/web/build_desk.sh` lists the packages that it needs. `des
 ## The web page
 
 ```sh
-python3 site/build.py OUTPUT_FOLDER coral37-0.16.0.fwsc
+python3 site/build.py OUTPUT_FOLDER coral37-0.16.1.fwsc
 ```
 
 ## The memory of the SMK-37

@@ -20,7 +20,7 @@ Coral37 is a fork of CoralFlower 0.7.1 by Danil Tokarev (<https://github.com/Fic
 
 ## The package file
 
-`coral37-0.16.0.fwsc` holds Coral37 and three unmodified files of the JieLi AC79 SDK (Apache License 2.0), as described below. It holds no material of M-VAVE. The complete source of the package is this repository.
+`coral37-0.16.1.fwsc` holds Coral37 and three unmodified files of the JieLi AC79 SDK (Apache License 2.0), as described below. It holds no material of M-VAVE. The complete source of the package is this repository.
 
 ---
 

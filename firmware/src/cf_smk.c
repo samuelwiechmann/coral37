@@ -493,6 +493,16 @@ static void smk_sound_show(uint32_t part)
     smk_pop.list = (uint8_t)(1u + part);
     smk_pop.until += 1300u;                      /* (time to read the list) */
 }
+/* where the list of sounds is on its way to the one chosen, in 1/256 of a row (cf_smkv.c smk_list_move) */
+static struct { int32_t pos; uint8_t list; } smk_lst;
+static uint32_t smk_list_at(uint32_t part);
+static void smk_list_open(uint32_t part)
+{
+    if (!smk_pop.until || smk_pop.list != 1u + part) {   /* (it opens: from the sound before) */
+        smk_lst.pos = (int32_t)smk_list_at(part) * 256;
+        smk_lst.list = (uint8_t)(1u + part);
+    }
+}
 /* ------------------------------------------------- PATCH sound & guest --- */
 static cfk_rec_t cu_guest_rec __attribute__((section(".pool")));   /* the tweak the guest took the place of */
 static cf_sref_t cu_guest_ref;                   /* the sound the guest took the place of, as what it is */
@@ -678,6 +688,7 @@ static void smk_sound_turn(uint32_t part, int d)
 {
     if (part == CF_PART_CHORD && cu_guest.on)
         smk_guest_keep();
+    smk_list_open(part);
     cf_snd_step(part, d);
     ui_snd_heard(part);
     smk_sound_show(part);
@@ -1331,9 +1342,13 @@ static void smk_knob(uint32_t kn, int d)         /* K2..K8 (kn 2..8) turned d cl
     if (((cu.scr == SCR_EDIT && kn != 3u && kn != 4u) || (cu.scr == SCR_SQ && kn != 6u)) && smk_pop.list)
         smk_pop.until = 0;                       /* (the page's colour comes back) */
     if (cu.scr != SCR_HOME && kn >= 5u) {        /* (a page: its four knobs) */
+        int l = kn == 6u && cu.scr == SCR_SQ && squ.pat < SQ_NPAT && squ.trk != SQ_DRUMS && !sq_arps_open();
+        uint32_t part = squ.trk == SQ_LAYER ? CF_PART_LAYER : squ.trk == SQ_BASS ? CF_PART_BASS : CF_PART_CHORD;
+        if (l)
+            smk_list_open(part);
         ui_knob_turn((int)kn - 5, d);
-        if (kn == 6u && cu.scr == SCR_SQ && squ.pat < SQ_NPAT && squ.trk != SQ_DRUMS && !sq_arps_open())
-            smk_sound_show(squ.trk == SQ_LAYER ? CF_PART_LAYER : squ.trk == SQ_BASS ? CF_PART_BASS : CF_PART_CHORD);
+        if (l)
+            smk_sound_show(part);
         return;
     }
     if ((kn == 2u && (cu.scr == SCR_GLO || cu.scr == SCR_FX || cu.scr == SCR_EDIT)) || (kn == 4u && cu.scr == SCR_GLO)) {
@@ -1504,6 +1519,15 @@ static void smk_input(uint32_t pressed)
         if ((d = smk_enc_take(i)) != 0) {
             smk_knob(i + 1u, d);
             cu.idle_ms = 0;
+        }
+    if (cu.scr == SCR_HOME && !smk_kbank && !smk_rd.on && !tour.step)
+        for (i = 2; i < 4u; i++) {               /* K3, K4 on the way to the next click: the list is there already */
+            int32_t c = fm1_in.enc_cnt[i];
+            if ((c > 1 || c < -1) && smk_enc_rest[i] < 50u) {
+                uint32_t part = i == 2u || smk_bass ? CF_PART_BASS : CF_PART_CHORD;
+                smk_list_open(part);
+                smk_sound_show(part);
+            }
         }
 }
 
