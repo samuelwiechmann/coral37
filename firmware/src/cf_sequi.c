@@ -770,6 +770,7 @@ static void sq_copy_pattern(uint32_t from, uint32_t to)
 #if BOARD_SMK37
     sq_arps[to][0] = sq_arps[from][0];           /* (its arpeggios' settings too) */
     sq_arps[to][1] = sq_arps[from][1];
+    memcpy(sq_fx[to], sq_fx[from], sizeof sq_fx[0]);
 #endif
     {                                            /* (its own sounds with it, tweaked or not: 0.5) */
         uint32_t t;

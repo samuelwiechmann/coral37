@@ -106,6 +106,10 @@ typedef struct {
 /* the arpeggio's settings of each pattern's CHORDS and LAYER: mode, speed, octaves and length in one number, 0: the main
  * screen's (kept with the patterns' own sounds, cf_settings.c, 11 bits each) */
 static uint16_t sq_arps[SQ_NPAT][2];
+/* 0.17: each row's own effects, the faders on the sequencer's pages: filter, distortion, reverb, 0..31 (cf_settings.c
+ * keeps them with the patterns' sounds) */
+enum { SQX_LP, SQX_DIST, SQX_REV, SQX_N };
+static uint8_t sq_fx[SQ_NPAT][SQ_NTRK][SQX_N];
 static const uint8_t SQ_GATES[6] = {20, 35, 50, 70, 85, 100};
 static uint32_t sq_arps_of(const cf_arp_t *a)
 {

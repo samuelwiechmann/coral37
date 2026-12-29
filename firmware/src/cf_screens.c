@@ -658,8 +658,6 @@ static void cf_ui_draw(void)
         smk_check_draw();
         return;
     }
-    if (!cu.upd_left && smk_draw_seqlist())
-        return;
     if (cu.scr == SCR_HOME && !cu.upd_left) {
         smk_draw_home();
         cf_present();
@@ -750,17 +748,15 @@ static void cf_ui_draw(void)
                                                   * screen draws it (the owner saw it over the m6 key, 2026-10-19) */
 #if BOARD_SMK37
     smk_draw_strip();
-    if (smk_pop.until)
-    {
-        if (smk_pop.list) {
-            smk_draw_sound(Y_VIEW + 54);
-        }
-        else
-            smk_draw_pop(Y_VIEW + 54);
-    }
+    if (smk_pop.until && !smk_pop.list)
+        smk_draw_pop(Y_VIEW + 54);
 #else
     draw_keys();
 #endif
     draw_knobs();
+#if BOARD_SMK37
+    if (smk_pop.until && smk_pop.list)           /* (over the foot of the page, while it turns) */
+        smk_draw_list(143);
+#endif
     cf_present();
 }

@@ -486,13 +486,20 @@ static uint32_t smk_edit_dc(void)
 static void smk_sound_show(uint32_t part)
 {
     char b[20];
-    snd_num(cf_snd_pos(part), b);
-    str_cpy(b + 3, " ", 2);
-    str_cpy(b + 4, cf_snd[part].name, sizeof b - 4u);
-    smk_show(part ? "Bass sound" : "Sound", b, -1);
+    if (part < 3u) {
+        snd_num(cf_snd_pos(part), b);
+        str_cpy(b + 3, " ", 2);
+        str_cpy(b + 4, cf_snd[part].name, sizeof b - 4u);
+    } else {
+        b[0] = 0;                                /* (a drum kit: the list says it) */
+    }
+    smk_show(part > 2u ? "Drum kit" : part ? "Bass sound" : "Sound", b, -1);
     smk_pop.list = (uint8_t)(1u + part);
-    smk_pop.until += 1300u;                      /* (time to read the list) */
+    if (cu.scr == SCR_HOME)
+        smk_pop.until += 1300u;                  /* (the whole screen: time to read it. Over a page: only while it turns) */
 }
+/* the lists: 0..2 the parts' sounds; the drum kits of 3 the pattern, 4 the drum picked in it, 5 the rhythm */
+enum { SMK_L_KIT = 3, SMK_L_DRUM, SMK_L_RHY };
 /* where the list of sounds is on its way to the one chosen, in 1/256 of a row (cf_smkv.c smk_list_move) */
 static struct { int32_t pos; uint8_t list; } smk_lst;
 static uint32_t smk_list_at(uint32_t part);
@@ -705,7 +712,8 @@ static void smk_home(void)                       /* the main screen, the setting
 {
     uint32_t i;
     for (i = 0; i < SCR_N; i++)
-        cu.page[i] = 0;
+        if (i != SCR_GLO)                        /* (GLOBE opens where it was left) */
+            cu.page[i] = 0;
     cu.edit_part = CF_PART_CHORD;
     cu.pop = POP_NONE;
     smk_pop.until = 0;
@@ -801,6 +809,7 @@ static void tour_first(void);
 static void smk_init(void)                       /* power-on, after the settings and the sounds */
 {
     uint32_t k = cs.glide_ms;
+    cu.page[SCR_GLO] = smk_glo_pg & 7u;
     smk_pad_map = SMK_PADS_OWN;
     smk_press_on = SMK_PRESS();
     pnl_init();
@@ -993,6 +1002,7 @@ static void smk_same(void)
     squ.pat = squ.trk = squ.bar = squ.arps = squ.d16 = 0;
     squ.sel_down = squ.writing = squ.nofr = squ.oct_down = squ.ocpy = 0;
     tour.step = 0;
+    cu.page[SCR_GLO] = 0;
     smk_home();
     smk_pn_poll();
 }
@@ -1331,6 +1341,20 @@ static void smk_edit_sound(uint32_t part, int d)
         smk_sound_turn(part, d > 0 ? 1 : -1);
     shown = cu.page[SCR_EDIT] = (uint8_t)clampi(want, 0, (int)screen_pages(SCR_EDIT) - 1);
 }
+static void smk_row_sound(int d)                 /* the SEQUENCER: the sound of the row marked, its kit */
+{
+    uint32_t l = squ.trk == SQ_DRUMS ? SMK_L_KIT : squ.trk == SQ_LAYER ? CF_PART_LAYER : squ.trk == SQ_BASS ? CF_PART_BASS : CF_PART_CHORD;
+    if (l == SMK_L_KIT && sq_empty(sq_cur())) {
+        smk_show("Drum kit", "Record first", -1);
+        return;
+    }
+    smk_list_open(l);
+    if (l == SMK_L_KIT)
+        sq_kit_turn(sq_cur(), d);
+    else
+        sq_snd_turn(squ.pat, l, d);
+    smk_sound_show(l);
+}
 static void smk_knob(uint32_t kn, int d)         /* K2..K8 (kn 2..8) turned d clicks */
 {
     char b[24];
@@ -1339,16 +1363,20 @@ static void smk_knob(uint32_t kn, int d)         /* K2..K8 (kn 2..8) turned d cl
         return;
     }
     smk_sheet_at(1, kn);
-    if (((cu.scr == SCR_EDIT && kn != 3u && kn != 4u) || (cu.scr == SCR_SQ && kn != 6u)) && smk_pop.list)
-        smk_pop.until = 0;                       /* (the page's colour comes back) */
+    if (cu.scr != SCR_HOME && smk_pop.list &&
+        (cu.scr == SCR_SQ ? kn != 4u && kn != 6u : cu.scr == SCR_SQED || cu.scr == SCR_DRUM ? kn != 5u : kn != 3u && kn != 4u))
+        smk_pop.until = 0;                       /* (the page and its colour come back) */
+    if (cu.scr == SCR_SQ && squ.pat < SQ_NPAT && (kn == 4u || (kn == 6u && !sq_arps_open()))) {
+        smk_row_sound(d);                        /* (K4 the sound, as on the main screen) */
+        return;
+    }
     if (cu.scr != SCR_HOME && kn >= 5u) {        /* (a page: its four knobs) */
-        int l = kn == 6u && cu.scr == SCR_SQ && squ.pat < SQ_NPAT && squ.trk != SQ_DRUMS && !sq_arps_open();
-        uint32_t part = squ.trk == SQ_LAYER ? CF_PART_LAYER : squ.trk == SQ_BASS ? CF_PART_BASS : CF_PART_CHORD;
+        uint32_t l = kn != 5u ? 0u : cu.scr == SCR_DRUM ? SMK_L_RHY : cu.scr == SCR_SQED && squ.trk == SQ_DRUMS ? SMK_L_DRUM : 0u;
         if (l)
-            smk_list_open(part);
+            smk_list_open(l);
         ui_knob_turn((int)kn - 5, d);
         if (l)
-            smk_sound_show(part);
+            smk_sound_show(l);
         return;
     }
     if ((kn == 2u && (cu.scr == SCR_GLO || cu.scr == SCR_FX || cu.scr == SCR_EDIT)) || (kn == 4u && cu.scr == SCR_GLO)) {
@@ -1358,7 +1386,7 @@ static void smk_knob(uint32_t kn, int d)         /* K2..K8 (kn 2..8) turned d cl
     }
     if (cu.scr == SCR_SAVE)
         return;
-    if (sq_screen(cu.scr)) {                     /* SCR_SQ: K3 pattern, K2/K4 row; SCR_SQED: K2 step, K3 line/drum, K4 row */
+    if (sq_screen(cu.scr)) {                     /* SCR_SQ: K3 pattern, K2 row, K4 its sound; SCR_SQED: K2 step, K3 line/drum, K4 row */
         if (dm_holding()) {
             dm_hold_turn(d);
         } else if (cu.scr == SCR_SQ) {
@@ -1490,8 +1518,9 @@ static void smk_knob(uint32_t kn, int d)         /* K2..K8 (kn 2..8) turned d cl
     case 6: smk_env_turn(0, "Attack", d); break;
     case 7: smk_env_turn(3, "Release", d); break;
     case 8:
+        smk_list_open(SMK_L_RHY);
         dm_knob_turn(0, d);
-        smk_show("Drum kit", SQ_KITS[dm_kit(dm_cur()) % SQ_NKIT].name, -1);
+        smk_sound_show(SMK_L_RHY);
         break;
     default: break;
     }
@@ -1664,6 +1693,24 @@ static const char *smk_vol(uint32_t i, uint32_t *v)
     *v = i == 2u ? cs.level_drums : !q ? cs_live(&cs, i) : i ? cs.bass_level : cs.level_chord;
     return NM[q][i];
 }
+static uint32_t smk_row_fx(uint32_t e) { return e == CFX_FILTER ? SQX_LP : e == CFX_DIST ? SQX_DIST : e == CFX_REVERB ? SQX_REV : SQX_N; }
+/* every frame: the parts take the effects of the current pattern's rows (none: the main screen, the round), and GLOBE's
+ * page is kept */
+static void smk_rows_poll(void)
+{
+    static const uint8_t NONE[SQX_N];
+    uint32_t cur = smk_rd.on ? 0xFFu : sq_cur_pat(), t, top = 0;
+    for (t = 0; t < SQ_NTRK; t++) {
+        const uint8_t *v = cur < SQ_NPAT ? sq_fx[cur][t] : NONE;
+        row_lp_v[t] = v[SQX_LP];
+        trk[t].p[P_DIST] = (int16_t)(v[SQX_DIST] * 4);
+        trk[t].p[P_REV] = (int16_t)(v[SQX_REV] * 4);
+        top = v[SQX_REV] > top ? v[SQX_REV] : top;
+    }
+    row_rev = (int32_t)(top * 4u * 258u);
+    if (cu.scr == SCR_GLO)
+        smk_glo_pg = cu.page[SCR_GLO] & 7u;
+}
 /* the faders. A value holds until its fader moves; the fader moved takes it over at once (a fader that did nothing
  * until it met the value would look broken) */
 static void smk_fader(uint32_t i, int v)
@@ -1684,6 +1731,14 @@ static void smk_fader(uint32_t i, int v)
         else
             cs_live_set(&cs, e & 1u, (uint32_t)v);
         cf_send_config();
+    } else if (cu_in_seq() && squ.pat < SQ_NPAT && smk_row_fx(e) < SQX_N) {   /* (on a pattern's pages: the row's own) */
+        char nm[20];
+        sq_fx[squ.pat][squ.trk][smk_row_fx(e)] = (uint8_t)((v * 31 + 63) / 127);
+        str_cpy(nm, SQ_TRK_NAME[squ.trk & 3], sizeof nm);
+        str_cpy(nm + str_len(nm), " ", 2);
+        str_cpy(nm + str_len(nm), CFX_NAME[e], 12);
+        smk_show_n(nm, v * 100 / 127, "%", v * 255 / 127);
+        return;
     } else {                                     /* (at nothing it stays on, so it keeps its fader: cf_fx_apply) */
         if (e == CFX_FILTER)
             cs.fx.v[e][1] = smk_lpf_at(cs.fx.v[e][0], v);

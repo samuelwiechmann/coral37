@@ -1037,8 +1037,14 @@ static void ui_ctx_from_track(uint32_t trk)
     if (p == 0xFFu)
         return;                                  /* (DRUMS: the editors stay as they were) */
     cu_ctx = p;
+#if BOARD_SMK37
+    if (cu.edit_part != p)                       /* (the same sound as before: the page it was left on) */
+        cu.page[SCR_EDIT] = 0;
+    cu.edit_part = p;
+#else
     cu.edit_part = p;
     cu.page[SCR_EDIT] = 0;
+#endif
     if (p == CF_PART_LAYER && cu.env_tgt != 3u) {   /* (ENV: the LAYER's page; back to where it was after) */
         cu_env_prev = cu.env_tgt;
         cu.env_tgt = 3;
@@ -1711,6 +1717,9 @@ static void cf_ui_input(void)
     int32_t d;
     sq_home_poll();                              /* (a take from HOME ended: its bars, before its undo is kept) */
     sq_snd_poll();                               /* (the current pattern's sounds: 0.5) */
+#if BOARD_SMK37
+    smk_rows_poll();
+#endif
     cf_glide_migrate();                          /* (the old GLIDE into HOME's sound, once) */
     sq_undo_poll();                              /* (before the input: the state an edit starts from) */
     cf_ui_pump();

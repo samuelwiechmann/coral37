@@ -24,7 +24,8 @@ SIZE_FILES = ["ui.c", "favorites.c", "icons.c", "ui_graph.c", "ui_draw.c", "ui_m
               "cr_anim.c", "cr_shim.c"]
 # .. and the SMK-37's menus, screens and stores (6 KB; the FM-1's program stays as it is)
 SMK_FILES = ["cf_backup.c", "cf_settings.c", "cf_smkr.c", "cf_smkd.c", "cf_sequi.c", "cf_ui.c", "cf_smk.c", "cf_screens.c",
-             "cf_views.c", "cf_dmui.c", "cf_edit.c"]
+             "cf_views.c", "cf_dmui.c", "cf_edit.c", "cf_smkv.c", "cf_smkq.c", "cf_smkdr.c", "cf_smkt.c",
+             "cf_smkx.c", "cf_smkp.c", "cf_smkn.c", "cf_seqv.c", "cf_dmv.c", "cf_fxui.c"]
 DEF = re.compile(r"^(?:static|void|int|uint\w*|int\w*|const)\b[^;=(]*?\b([A-Za-z_]\w*)\s*\(", re.M)
 IR_DEF = re.compile(r"^(define [^\n]*?@\"?([\w.]+)\"?\([^\n]*\)(?: unnamed_addr| local_unnamed_addr)?)( #\d+[^\n]*\{)$",
                     re.M)

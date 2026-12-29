@@ -1,4 +1,4 @@
-# Playing Coral37 0.16.2
+# Playing Coral37 0.17.0
 
 Switch it on and play. The first start gives you the grand piano. After that, the keyboard starts as you left it.
 
@@ -57,6 +57,7 @@ The keyboard saves by itself, about one second after your last change. You do no
 - **It does not start by itself:** a rhythm or a loop. Your recorded patterns stay saved.
 - **It has a limit:** the volume. The keyboard never starts louder than 12 %.
 - **PATCH** sets the sound back to the start sound and the playing settings back to the first settings. It keeps your recorded patterns, your saved sounds, and the general GLOBE settings, for example the colours, the job of the mod wheel and the pressure of the pads.
+- **GLOBE** opens on the page where you left it, also after PATCH and after a power-off.
 - If you switch the keyboard off while a guest sound is on, it starts with your sound from before the guest.
 
 **Caution:** PATCH does not ask first. If you changed a sound and want to keep it, hold PARA for one second and save it.
@@ -224,7 +225,7 @@ Some sounds are fun to hit. With these sounds, the sixteen pads play single note
 
 ## Sounds
 
-The two arrows and K4 go through all sounds, one by one. The top of the screen says **CHORD SOUNDS** or **BASS SOUNDS**. The number is large and stands to the left of the name, in the colour of the kind of sound. The list uses the whole screen: above and below it, you see the six sounds before and the six sounds after it, with their numbers in the same colour. A short time after the last turn, the keys on the screen come back. The small names roll with K4, also between two clicks. The large name stands still in the middle and switches to the next sound. The first start chooses number 053, the piano. PATCH chooses the start sound, at first the piano. K3 changes the bass sound.
+The two arrows and K4 go through all sounds, one by one. The top of the screen says **CHORD SOUNDS** or **BASS SOUNDS**. The number is large and stands to the left of the name, in the colour of the kind of sound. The list uses the whole screen: above and below it, you see the six sounds before and the six sounds after it, with their numbers in the same colour. A short time after the last turn, the keys on the screen come back. The small names roll with K4, also between two clicks. The large name stands still in the middle and switches to the next sound. In the sequencer, on the rhythm page and in the sound editor, a short list of the same kind opens at the bottom of the screen. It shows for about one second after the last turn. The first start chooses number 053, the piano. PATCH chooses the start sound, at first the piano. K3 changes the bass sound.
 
 The faint colour behind the name shows how a sound is made. The stripe on the left shows it for the other sounds:
 
@@ -577,6 +578,24 @@ You can choose how light a hit is enough for a loud drum. This works for all pad
 - If more than four effects are on, press FADER BANK for the fifth and the sixth. Press it again for the volumes.
 - Hold FX for one second to switch all effects off or on.
 
+**Each row of a pattern has its own effects**
+
+In the sequencer, the faders for filter, distortion and reverb change only the marked row. So you can make the chords darker while the drums stay clear.
+
+1. Press SEQ. The sequencer opens.
+2. Turn K2 until the row is marked, for example Chords.
+3. Push the fader of the filter up. The screen shows **Chords Filter**.
+4. Make sure that three small bars appear next to the name of the row. They show the filter, the distortion and the reverb of this row.
+5. Pull the fader down to the bottom to switch the effect of this row off.
+
+- Each pattern keeps the effects of its rows, also after a power-off. When you copy a pattern, the copy gets them too.
+- On the main screen and on the page **Song**, the same faders change everything together, as before. The effects of the rows come on top of that.
+- The other effects, for example the phaser, always change everything together.
+
+**Note:** Your movements of a fader are not recorded. The pattern keeps the last position.
+
+**Note:** When you mark another row, a fader does not know the value of the new row. The sound can jump when you move the fader.
+
 **Note:** When you switch an effect on or off, the faders to the right of it can get another effect. The screen names each fader when you move it.
 
 **Note:** A fader takes over when you move it. The sound can jump at that moment.
@@ -619,14 +638,14 @@ The filter takes something away, so it makes the sound quieter. The distortion a
 5. Press SEQ REC again to add more on top. Press it once more to stop adding.
 6. Press SEQ PLAY to stop or start the pattern. This also works on the main screen.
 
-<img src="images/seq-0.12.0.png" alt="The sequencer while it records" width="240">
+<img src="images/seq-0.17.0.png" alt="The sequencer while it records" width="240">
 
 - If a rhythm plays when you press SEQ REC, the rhythm goes into the pattern too.
 - The eight pads on the left choose another pattern, A to H. K3 and the arrows do the same. The keyboard saves the patterns.
 - Hold SEQ REC for one second to undo the last change.
 - SEQ leads on to the rhythms, and then back to the main screen.
 
-**Note:** The keys go into the row that is marked, for example Chords or Bass. K4 marks a row, and K2 does the same. The drum pads always go into the row Drums.
+**Note:** The keys go into the row that is marked, for example Chords or Bass. K2 marks a row, and K4 changes its sound. The drum pads always go into the row Drums.
 
 **Note:** If the pattern plays when you choose another one, the new pattern starts at the next bar.
 
@@ -639,9 +658,12 @@ The pattern keeps how hard you play each drum and each note, in three steps: sof
 **Give each row its own sound**
 
 1. Press SEQ. The sequencer opens.
-2. Turn K4 until the row is marked, for example Layer.
-3. Turn K6. The list of sounds opens, and you hear the new sound at once, also while the pattern plays.
-4. Turn another knob or press a pad to close the list. It also closes by itself after a short time.
+2. Turn K2 until the row is marked, for example Layer.
+3. Turn K4. A short list of sounds opens at the bottom of the screen, and you hear the new sound at once, also while the pattern plays. The list closes by itself about one second later.
+
+<img src="images/list-0.17.0.png" alt="The sequencer with the short list of sounds at the bottom" width="240">
+
+K6 does the same as K4. On the row Drums, both choose the drum kit.
 
 **Note:** Each pattern keeps the sounds of its rows, also after a power-off. While a pattern plays, the main screen uses the sounds of this pattern too.
 
@@ -649,14 +671,14 @@ The pattern keeps how hard you play each drum and each note, in three steps: sof
 
 The rows Chords and Layer each have their own arpeggio, in each pattern.
 
-1. Mark the row with K4.
+1. Mark the row with K2.
 2. Press ARP. The arpeggio of this row is on, and a small stair appears in the row.
 3. Hold ARP until K5 to K8 show the arpeggio. This takes about half a second.
 4. Turn K5 for the direction, K6 for the speed, K7 for the octaves and K8 for the length of the notes.
 5. Press ARP. The knobs get their usual jobs back, and the arpeggio stays on.
 6. Press ARP again to switch the arpeggio off.
 
-<img src="images/seq-arp-0.12.0.png" alt="The sequencer with the settings of the arpeggio on K5 to K8" width="240">
+<img src="images/seq-arp-0.17.0.png" alt="The sequencer with the settings of the arpeggio on K5 to K8" width="240">
 
 **Note:** You can switch the arpeggio on before, during or after recording. The pattern keeps the notes as you played them.
 
@@ -713,7 +735,7 @@ Each chord is a flower in the colour of its chord pad, and its name stands besid
 
 **Change single notes in a row**
 
-1. Mark the row Chords, Bass or Layer with K4, and press PARA. A frame shows the step.
+1. Mark the row Chords, Bass or Layer with K2, and press PARA. A frame shows the step.
 2. Turn K2 to move the frame to another step.
 3. Turn K3 to move the frame to another line.
 4. Play a note or a chord. It goes into the frame.
@@ -728,7 +750,7 @@ K6 sets the number of steps in the bar, K7 sets the number of bars, and K8 choos
 **Another drum kit**
 
 - **Drum pads on the main screen:** press KNOB BANK and turn K8. Press KNOB BANK again.
-- **A pattern in the sequencer:** mark the row **Drums** with K4 and turn K6. A pattern that you recorded before keeps its kit until you change it.
+- **A pattern in the sequencer:** mark the row **Drums** with K2 and turn K4. A pattern that you recorded before keeps its kit until you change it.
 - **The round:** turn K3.
 
 **Note:** The first kit is X Club. The rhythms HipHop and Lo-fi start with X Lo-Fi.
@@ -736,7 +758,7 @@ K6 sets the number of steps in the bar, K7 sets the number of bars, and K8 choos
 **Drums step by step**
 
 1. Press SEQ. The sequencer opens.
-2. Turn K4 to the right until **Drums** is marked.
+2. Turn K2 to the right until **Drums** is marked.
 3. Press PARA. The page shows all eight drums. Each drum has its own line and its own colour.
 4. Press the drum pads on the right. You hear the drums at any time. The drum that you hit last is the chosen drum.
 5. Press the pads on the left. They are eight steps of the chosen drum. The upper row is 1 to 4, and the lower row is 5 to 8.

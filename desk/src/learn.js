@@ -38,7 +38,7 @@ const Learn = (() => {
   const toPattern = (c, i, then = "") => seq(c).pat > 7 ? turn(c, 3, ` to the left, until the screen shows pattern *${PAT[i]}*.`)       /* on the page of the song, a pad adds */
     : c.s.pads.some((p) => p[0] === PAT[i]) ? [`Press the pad *${PAT[i]}*.${then && " " + then}`, "p" + patPad(c, i)]
     : turn(c, 3, ` until the screen shows pattern *${PAT[i]}*.${then && " " + then}`);
-  const toRow = (c, r) => turn(c, 4, ` to the ${seq(c).trk > r ? "left" : "right"}, until the row *${ROWS[r]}* is marked.`);
+  const toRow = (c, r) => turn(c, 2, ` to the ${seq(c).trk > r ? "left" : "right"}, until the row *${ROWS[r]}* is marked.`);
   /* hold a pad, then a key: only the one that is needed now is marked */
   const chord = (c, i, lead = "") => {
     const [p, pn, k, pt, kt] = FOUR[i % 4], n = `${lead}Chord ${i + 1} of 4: `;
@@ -109,8 +109,8 @@ const Learn = (() => {
         return c.n.recChords < 4 ? chord(c, c.n.recChords) : press(c, "SEQ REC", "The recording ends.");
       }, said: (c) => `Pattern *${PAT[partA(c)]}* plays round and round.` },
     { do: (c) => {
-        const q = seq(c), k = c.s.knobs[5], id = c.s.mode + q.pat + q.trk; if (c.m.id !== id) { c.m.id = id; c.m.was = k[1]; }
-        return inSeq(c) ?? ends(c, q, "The recording ends.") ?? (q.pat > 7 ? toPattern(c, partA(c)) : q.trk ? toRow(c, 0) : k[1] !== c.m.was ? null : turn(c, 6, " slowly. The chords get another sound."));
+        const q = seq(c), k = c.s.knobs[3], id = c.s.mode + q.pat + q.trk; if (c.m.id !== id) { c.m.id = id; c.m.was = k[1]; }
+        return inSeq(c) ?? ends(c, q, "The recording ends.") ?? (q.pat > 7 ? toPattern(c, partA(c)) : q.trk ? toRow(c, 0) : k[1] !== c.m.was ? null : turn(c, 4, " slowly. The chords get another sound."));
       }, said: "The pattern keeps this sound." },
     { do: (c) => {
         const q = seq(c), a = inSeq(c); if (a) return a;

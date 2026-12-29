@@ -693,9 +693,13 @@ static void smk_row(const sq_pat_t *p, uint32_t r, int y)
     }
     sq_track_icon(11, ym - 5, sel || mute ? r | 4u : r, k);
     fb_text(&CF_FONT_UI, 28, ym - 6, SQ_TRK_NAME[r], ink, 1);
-    if ((r == SQ_CHORDS || r == SQ_LAYER) && (p->arp >> r) & 1u)   /* (its arpeggio is on: a little stair) */
+    const uint8_t *v = sq_fx[squ.pat % SQ_NPAT][r];
+    int fx = squ.pat < SQ_NPAT && (v[0] | v[1] | v[2]), arp = (r == SQ_CHORDS || r == SQ_LAYER) && (p->arp >> r) & 1u;
+    for (int i = 0; fx && i < SQX_N; i++)        /* (effects of its own: three small faders) */
+        fb_rect((arp ? 71 : 75) + i * 3, ym + 4 - v[i] / 3, 2, 1 + v[i] / 3, ink);
+    if (arp)                                     /* (its arpeggio is on: a little stair) */
         for (int i = 0; i < 4; i++)
-            fb_rect(73 + i * 3, ym + 3 - i * 3, 3, 2, ink);
+            fb_rect(fx ? 80 + i * 2 : 73 + i * 3, ym + 3 - i * 3, fx ? 2 : 3, 2, ink);
     if (sel) {                                   /* (what opens it) */
         fb_rbox(199, ym - 6, 35, 13, 2, FL_BG);
         fb_text_c(&CF_FONT_UI, 217, ym - 6, "PARA", c, 1);
@@ -880,7 +884,7 @@ static void draw_sq_tracks(void)
     }
     {
 #if BOARD_SMK37
-        static const char *const H[4] = {"GLO", "help", "K4", "row"};
+        static const char *const H[4] = {"GLO", "help", "K4", "sound"};
         static const char *const R[2] = {"REC", "stop"};
         draw_hints(cf_sn.sq_rec != 0xFFu ? R : H, cf_sn.sq_rec != 0xFFu ? 1 : 2);
 #else
@@ -1054,8 +1058,8 @@ static void draw_sq_help(void)
     /* (PLAY and REC need no line: the owner, 2026-10-19; REC held undoes any last change, not only a take) */
 #if BOARD_SMK37
     static const char *const TR[] = {"[REC] record, again: play", "pads or [K3]: pattern, song", "hold a pad, tap another: copy",
-                                     "[NOTE REPEAT] a variation", "[K4] the row  [EDIT] its steps", "[ARP] arpeggio, hold: settings",
-                                     "hold [SEL]: clear the track", "hold [REC]: undo",
+                                     "[NOTE REPEAT] a variation", "[K2] row  [K4] its sound", "[EDIT] its steps  faders: FX", "[ARP] arpeggio, hold: settings",
+                                     "hold [SEL] clear [REC] undo",
                                      "[SEQ] rhythms  [GLO] close", 0};
 #else
     static const char *const TR[] = {"[SELECT] pattern A..H, song", "[ALGO] track", "[EDIT] open the track",

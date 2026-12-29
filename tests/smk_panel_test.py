@@ -945,16 +945,16 @@ def t_seq():
     roots = {x["shown"][0] for x in d[:-1] if x["shown"][1]}
     check("chords written into a track play back", {"Am", "Fm"} <= roots, roots)
     check(".. PATCH ends them", not d[-1]["gated"], d[-1]["gated"])
-    # the knobs: K3 the pattern, K4 and K2 the row on the overview; in a track K4 the row, K2 and K3 the frame
-    d, _ = run(["wait 1000", "sbtn SEQ", "wait 300", "dump", "sturn K4 1", "wait 60", "dump", "sturn K2 1", "wait 60", "dump", "sturn K3 1", "wait 60", "dump", "sbtn PARA", "wait 300", "dump",
+    # the knobs: K3 the pattern, K2 the row on the overview (K4 its sound); in a track K4 the row, K2 and K3 the frame
+    d, _ = run(["wait 1000", "sbtn SEQ", "wait 300", "dump", "sturn K4 1", "wait 60", "dump", "sturn K2 2", "wait 60", "dump", "sturn K3 1", "wait 60", "dump", "sbtn PARA", "wait 300", "dump",
                 "sturn K3 1", "wait 60", "dump", "sturn K4 -1", "wait 60", "dump", "sturn K2 1", "wait 60", "dump"])
     at = [tuple(map(int, re.search(r"sq: pat (\d+) trk (\d+)", x["text"]).groups())) for x in d]
-    check("the SEQUENCER: K3 the pattern, K4 and K2 the row; in a track only K4", at == [(0, 0), (0, 1), (0, 2), (1, 2), (1, 2), (1, 2), (1, 1), (1, 1)], at)
+    check("the SEQUENCER: K3 the pattern, K2 the row; in a track K4", at == [(0, 0), (0, 0), (0, 2), (1, 2), (1, 2), (1, 2), (1, 1), (1, 1)], at)
 
 
 def t_rows():
     """0.10.1: a row's sound is heard at once, and each pattern keeps its own."""
-    d, _ = run(["wait 1000", "dump", "sbtn SEQ", "wait 60", "sturn K6 2", "wait 200", "dump", "sturn K4 1", "wait 40", "sturn K6 1", "wait 200", "dump", "sturn K4 1", "wait 40", "sturn K6 3", "wait 200", "dump",   # 0..3
+    d, _ = run(["wait 1000", "dump", "sbtn SEQ", "wait 60", "sturn K6 2", "wait 200", "dump", "sturn K2 1", "wait 40", "sturn K4 1", "wait 200", "dump", "sturn K2 1", "wait 40", "sturn K6 3", "wait 200", "dump",   # 0..3
                 "sturn K3 1", "wait 200", "dump", "sturn K3 -1", "wait 200", "dump", "sbtn SEQ", "sbtn SEQ", "wait 200", "dump"])                                                      # 4 5 6
     r = [x["rows"] for x in d]
     check("K6 on the chords' row: another sound, loaded at once; the others stay", r[1]["s"][0] != r[0]["s"][0] and r[1]["s"][1:] == r[0]["s"][1:], r[:2])
@@ -973,8 +973,8 @@ def t_sqarp():
     """0.10.1: ARP in the SEQUENCER (a tap on, off; held its settings), PARA back, NOTE REPEAT stays, ARP in the round."""
     d, _ = run(["wait 1000", "sbtn SEQ", "wait 60", "dump", "sbtn ARP", "wait 60", "dump", "sbtn ARP", "wait 60", "dump",            # 0 1 2
                 "shold ARP down", "wait 800", "dump", "shold ARP up", "sturn K5 1", "sturn K6 2", "sturn K7 1", "sturn K8 -1", "wait 60", "dump",   # 3 4
-                "sbtn ARP", "wait 60", "dump", "sturn K4 2", "wait 60", "dump", "sbtn ARP", "sbtn PARA", "wait 100", "dump",          # 5 6 7
-                "sbtn ARP", "wait 60", "dump", "sbtn PARA", "wait 100", "dump", "sturn K4 1", "sbtn ARP", "wait 60", "dump",          # 8 9 10
+                "sbtn ARP", "wait 60", "dump", "sturn K2 2", "wait 60", "dump", "sbtn ARP", "sbtn PARA", "wait 100", "dump",          # 5 6 7
+                "sbtn ARP", "wait 60", "dump", "sbtn PARA", "wait 100", "dump", "sturn K2 1", "sbtn ARP", "wait 60", "dump",          # 8 9 10
                 "sbtn SEQ", "sbtn SEQ", "wait 60", "dump"])                                                                           # 11
     r = [x["rows"] for x in d]
     check("ARP on the SEQUENCER's first page: on, off, its light with it", [x["keys"] > 0 for x in r[:3]] == [False, True, False] and ["ARP" in lit(x) for x in d[:3]] == [False, True, False], r[:3])
@@ -988,7 +988,7 @@ def t_sqarp():
     a, b = [{tuple(x["gated"]) for x in d[k:k + 30]} for k in (0, 30)]
     check("a take with ARP on before it: played one note at a time; ARP off: as it was played", max(len(x) for x in a) <= 2 and len(a) > 1 and d[0]["pat"]["events"] >= 1, (a, b))
     d, _ = run(["wait 1000", "sbtn SEQ", "sbtn PARA", "wait 100", "shold PARA down", "wait 900", "shold PARA up", "wait 100", "dump", "sbtn PARA", "wait 100", "dump",   # 0 1
-                "sturn K4 3", "sbtn PARA", "wait 100", "dump", "sbtn PARA", "wait 100", "dump"])                                        # 2 3
+                "sturn K2 3", "sbtn PARA", "wait 100", "dump", "sbtn PARA", "wait 100", "dump"])                                        # 2 3
     check("PARA held a while and let go: still in the track; a tap: back; in the drums too", ["PARA" in lit(x) for x in d] == [True, False, True, False], [lit(x) for x in d])
     d, _ = run(["wait 1000", "sbtn REPEAT", "wait 200", "dump", "skey C4 90", *["wait 90", "dump"] * 16, "skey C4 0", "sbtn REPEAT", "wait 200", "dump",   # 0 1..16 17
                 "shold REPEAT down", "wait 700", "dump", "shold REPEAT up", "wait 100", "dump", "sbtn REPEAT", "sbtn PATCH", "wait 100", "dump"])                # 18 19 20
@@ -1132,7 +1132,7 @@ def t_pats():
     held = lambda a, b: [pad(a), "wait 300", pad(b), "wait 80", pad(b, 0), pad(a, 0), "wait 60"]
     try:
         d, _ = run(["wait 1000", "sbtn SEQ", "wait 60", "dump", "sbtn REC", "wait 300", "dump", "wait 2050", pad("MIN"), "skey D4 90", *HIT("KICK"), "skey D4 0", pad("MIN", 0), "wait 1200", "sbtn REC", "wait 200", *look,   # 0 1 2
-                    "sturn K4 2", "sturn K6 3", "wait 60", "sturn K4 -2", "sbtn ARP", "shold ARP down", "wait 700", "shold ARP up", "sturn K5 2", "sbtn ARP", "wait 60", "sturn K4 0", *look,                                       # 3
+                    "sturn K2 2", "sturn K6 3", "wait 60", "sturn K2 -2", "sbtn ARP", "shold ARP down", "wait 700", "shold ARP up", "sturn K5 2", "sbtn ARP", "wait 60", "sturn K4 0", *look,                                       # 3
                     *tap("MAJ"), *look, "wait 2400", "dump", *tap("DIM"), "wait 2400", *look,                                                                                                                          # 4 5 6
                     *held("DIM", "MIN"), *look, *held("MIN", "DIM"), *look, *held("SUS", "MAJ"), *look,                                                                                                                # 7 8 9
                     "sbtn PLAY", "wait 200", "sturn K3 8", "wait 60", "dump", *tap("DIM"), *tap("MIN"), *tap("MAJ"), *tap("DIM"), "wait 60", "dump", "sbtn PLAY", "wait 300", "dump", "sbtn PLAY",                      # 10 11 12

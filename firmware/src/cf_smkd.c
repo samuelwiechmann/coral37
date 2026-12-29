@@ -297,6 +297,7 @@ static int smk_rd_keep(void)
         sq_put(p, &e);
     }
     sq_arps[f][0] = sq_arps[f][1] = 0;
+    memset(sq_fx[f], 0, sizeof sq_fx[0]);
     if (rnd.arp) {                               /* (as rnd_arp plays it: a note alone with its octave, two in turn, three
                                                   * up and back) */
         cf_arp_t a = cs.arp;

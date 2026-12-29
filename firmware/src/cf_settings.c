@@ -297,6 +297,39 @@ _Static_assert(sizeof(cfps_rec_t) <= ST_LMAX(OBJ_CFPSND), "pattern sounds: the r
 static cfps_rec_t cfps;                             /* (RAM: what the patterns have) */
 static uint32_t cfps_saved, cfps_seen, cfps_changed_ms, cfps_retry_ms;
 static uint8_t cfps_tidy;
+#if BOARD_SMK37
+static uint8_t smk_glo_pg;                       /* GLOBE's page, kept over a power-off */
+static cfps_rec_t cfps_io;                       /* the record as it is written: the rows' effects in it */
+/* the rows' effects (12 values of 5 bits a pattern; pattern 0's last three bits: smk_glo_pg) in the bits that a pattern's
+ * three sounds leave free: 21 each. The record keeps its length, and one of before has zeros there */
+static void cfps_fx(cfps_rec_t *r, int load)
+{
+    uint32_t p, k;
+    for (p = 0; p < SQ_NPAT; p++)
+        for (k = 0; k < 63u; k++) {
+            cf_sref_t *c = &r->r[p][k / 21u];
+            uint32_t j = k % 21u, page = k >= 60u, b = page ? k - 60u : k % 5u;
+            uint8_t *v = page ? &smk_glo_pg : &sq_fx[p][k / 15u][k / 5u % 3u];
+            uint8_t *f = j < 7u ? &c->own : j < 10u ? &c->engine : &c->kind;
+            uint32_t at = j < 7u ? 1u + j : j < 10u ? j - 2u : j < 15u ? j - 7u : j - 5u;
+            if (page && p)
+                continue;
+            if (load) {
+                uint32_t on = (j < 15u ? *f : c->pos) >> at & 1u;
+                *v = (uint8_t)((*v & ~(1u << b)) | on << b);
+                if (j < 15u)
+                    *f &= (uint8_t)~(1u << at);
+                else
+                    c->pos &= (uint16_t)~(1u << at);
+            } else if (*v >> b & 1u) {
+                if (j < 15u)
+                    *f |= (uint8_t)(1u << at);
+                else
+                    c->pos |= (uint16_t)(1u << at);
+            }
+        }
+}
+#endif
 
 static uint8_t cfps_nck(const char *n)
 {
@@ -383,8 +416,24 @@ static uint32_t cfps_check(void)
     cfps.magic = CFPS_MAGIC;
     cfps.npat = SQ_NPAT;
     cfps.ntrk = 3;
+#if BOARD_SMK37
+    return cfs_fnv(&cfps, (uint32_t)__builtin_offsetof(cfps_rec_t, check)) ^ cfs_fnv(sq_fx, sizeof sq_fx) * 31u ^ smk_glo_pg;
+#else
     return cfs_fnv(&cfps, (uint32_t)__builtin_offsetof(cfps_rec_t, check));
+#endif
 }
+#if BOARD_SMK37
+static int cfps_put(uint32_t how)
+{
+    cfps_io = cfps;
+    cfps_fx(&cfps_io, 0);
+    cfps_io.check = cfs_fnv(&cfps_io, (uint32_t)__builtin_offsetof(cfps_rec_t, check));
+    return st_put(OBJ_CFPSND, &cfps_io, sizeof cfps_io, how);
+}
+#define CFPS_PUT(how) cfps_put(how)
+#else
+#define CFPS_PUT(how) st_put(OBJ_CFPSND, &cfps, sizeof cfps, how)
+#endif
 static int cfps_valid(const cfps_rec_t *r)
 {
     return r->magic == CFPS_MAGIC && r->npat == SQ_NPAT && r->ntrk == 3u &&
@@ -405,6 +454,8 @@ static void cfps_load(void)
         cfps_saved = cfps_seen = r.check;
 #if BOARD_SMK37
         cfps_arps(1);
+        cfps_fx(&cfps, 1);
+        cfps_saved = cfps_seen = cfps_check();
 #endif
     }
 }
@@ -435,7 +486,7 @@ static void cfps_poll(uint32_t now, int silent)
     if (!quiet && felucca_dbg.last_us * 20u > HALF_FRAMES * 1000000u / FS * 17u)
         return;
     cfps.check = h;
-    rc = st_put(OBJ_CFPSND, &cfps, sizeof cfps, quiet ? 0u : ST_NOERASE);
+    rc = CFPS_PUT(quiet ? 0u : ST_NOERASE);
     if (rc == 0) {
         cfps_saved = h;
         cfps_tidy = 0;
@@ -447,7 +498,7 @@ static void cfps_flush(void)                       /* a backup's LIST: what is n
 {
     uint32_t h = cfps_check();
     cfps.check = h;
-    if (h != cfps_saved && st_put(OBJ_CFPSND, &cfps, sizeof cfps, 0u) == 0) {
+    if (h != cfps_saved && CFPS_PUT(0u) == 0) {
         cfps_saved = h;
         cfps_tidy = 0;
     }

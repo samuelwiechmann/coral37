@@ -455,6 +455,10 @@ static void cfx_dist(int32_t *l, int32_t *r, uint32_t n)
 #endif
 }
 
+#if BOARD_SMK37
+static int32_t cfx_rev_all = 32768;              /* the reverb of the whole mix as a part of the wet gain, which is the
+                                                  * largest of it and the rows' (cf_fx_chain), Q15 */
+#endif
 /* the wet back into the bus: dry x (1 - w / 2) + wet x w x boost, w the eased wet gain (Q15) */
 static void cfx_mix(int32_t *l, int32_t *r, uint32_t e, uint32_t n, int32_t boost_q8, int blend)
 {
@@ -462,7 +466,11 @@ static void cfx_mix(int32_t *l, int32_t *r, uint32_t e, uint32_t n, int32_t boos
     uint32_t i;
     if (w != cfx.wt[e])
         cfx.wg[e] = w = w + (cfx.wt[e] - w) / 8 + (cfx.wt[e] > w ? 1 : cfx.wt[e] < w ? -1 : 0);
+#if BOARD_SMK37
+    dg = 32768 - (e == CFX_REVERB ? CFX_MUL(w, cfx_rev_all, 15) : w) / 2;   /* (a row's own reverb leaves the others' dry sound) */
+#else
     dg = 32768 - w / 2;
+#endif
     wg = CFX_MUL(blend ? w / 2 : w, boost_q8, 8);
 #if BOARD_SMK37
     if (e == CFX_DELAY && (cfx.d_m0 || cfx.d_mute)) {
@@ -762,6 +770,17 @@ static void cfx_reverb(int32_t *l, int32_t *r, uint32_t n, int feed)
     int32_t *hr = xf.t[1], *ol = xf.t[2], *orr = xf.t[3], any;
     uint32_t i, nh = n >> 1;
     int fed = cfx_send(l, r, n, feed);
+#if BOARD_SMK37
+    if (row_rev) {                                /* (the rows' sends, against the wet gain: a row at the top sounds as the
+                                                  * whole mix at the top) */
+        int32_t g = (1 << 27) / cfx.wt[CFX_REVERB];
+        for (i = 0; i < n; i++) {
+            cfx.m[i] = CFX_MUL(cfx.m[i], cfx_rev_all, 15) + CFX_MUL(send_r[i], g, 12);
+            fed |= cfx.m[i];
+        }
+        feed = 1;
+    }
+#endif
     if (!cv.ready)
         cv_coefs(1, 45);
     if (!fed && cv.idle > 15u * 22050u && !xf.up_live)
@@ -999,7 +1018,21 @@ static void cf_fx_chain(int32_t *l, int32_t *r, uint32_t n)
             break;
         }
         case CFX_DELAY: cfx_delay(l, r, n, on); break;   /* (off: no new sound in, the tail rings out) */
+#if BOARD_SMK37
+        case CFX_REVERB: {
+            int32_t all = cfx.wt[e], rows = row_rev, w = on ? all : 0;
+            cfx_rev_all = 32768;
+            if (rows) {
+                cfx.wt[e] = w > rows ? w : rows;
+                cfx_rev_all = (int32_t)(((int64_t)w << 15) / cfx.wt[e]);
+            }
+            cfx_reverb(l, r, n, on);
+            cfx.wt[e] = all;
+            break;
+        }
+#else
         case CFX_REVERB: cfx_reverb(l, r, n, on); break;
+#endif
         default: break;
         }
     }

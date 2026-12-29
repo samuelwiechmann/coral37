@@ -484,10 +484,17 @@ static void smk_accent_now(void)
         smk_edit_pal(c);
 }
 static const char *const SMK_KIND[3] = {"FM", "VA", "REC"};
+static uint32_t smk_list_n(uint32_t part) { return part < SMK_L_KIT ? cf_snd_count(part) : SQ_NKIT; }
 /* the sound that the list stands at: the one that plays, or in the sequencer the one of the pattern's row */
 static uint32_t smk_list_at(uint32_t part)
 {
     uint32_t e, pos;
+    if (part >= SMK_L_KIT) {
+        e = part == SMK_L_RHY ? dm_kit(dm_cur()) : part == SMK_L_KIT ? sq_cur()->kit : sq_cur()->dkit[squ.lane % SQ_NLANE];
+        for (pos = 0; pos < SQ_NKIT - 1u && SQ_KIT_ORDER[pos] != e; pos++)
+            ;
+        return pos;
+    }
     if (cu.scr != SCR_SQ)
         return cf_snd_pos(part);
     sq_snd_want(squ.pat, part, &e, &pos);
@@ -497,9 +504,10 @@ static uint32_t smk_list_at(uint32_t part)
  * large name stands still in the middle and switches there. Never more than three rows behind the knob */
 static int smk_list_part(uint32_t part)          /* how far the part's knob stands from its last click, in counts */
 {
-    uint32_t e = cu.scr == SCR_SQ ? 5u : part == CF_PART_BASS ? (smk_bass && smk_enc_rest[3] < smk_enc_rest[2] ? 3u : 2u) : 3u;
+    uint32_t e = cu.scr == SCR_SQ ? (smk_enc_rest[5] < smk_enc_rest[3] ? 5u : 3u) : part >= SMK_L_KIT ? 4u :
+                 part == CF_PART_BASS ? (smk_bass && smk_enc_rest[3] < smk_enc_rest[2] ? 3u : 2u) : 3u;
     int c = fm1_in.enc_cnt[e];
-    if ((cu.scr != SCR_HOME && cu.scr != SCR_SQ) || smk_kbank || smk_rd.on || (c > -2 && c < 2 && smk_enc_rest[e] >= 50u))
+    if ((cu.scr == SCR_HOME && smk_kbank) || smk_rd.on || (c > -2 && c < 2 && smk_enc_rest[e] >= 50u))
         return 0;                                /* (one count at rest: how the knob lies in its click, no turn) */
     return clampi(c, 1 - SMK_ENC_DIV, SMK_ENC_DIV - 1);
 }
@@ -509,7 +517,7 @@ static int32_t smk_way(int32_t from, int32_t to, int32_t n)   /* the shorter way
 }
 static void smk_list_move(uint32_t part)
 {
-    int32_t n = (int32_t)cf_snd_count(part) * 256, at = (int32_t)smk_list_at(part) * 256, c = smk_list_part(part), to, d,
+    int32_t n = (int32_t)smk_list_n(part) * 256, at = (int32_t)smk_list_at(part) * 256, c = smk_list_part(part), to, d,
             dt = (int32_t)(cu.frame_dt < 40u ? cu.frame_dt : 40u);
     if (n <= 0)
         return;
@@ -523,9 +531,13 @@ static void smk_list_move(uint32_t part)
         d = 0;
     smk_lst.pos = ((to - d) % n + n) % n;
 }
-static uint32_t smk_kind_at(uint32_t part, uint32_t idx, cf_snd_t *m)
+static uint32_t smk_kind_at(uint32_t part, uint32_t idx, cf_snd_t *m)   /* .. its name in m */
 {
     uint32_t e, pos;
+    if (part >= SMK_L_KIT) {                     /* (a kit: the X ones and the older ones in two colours) */
+        str_cpy(m->name, SQ_KITS[SQ_KIT_ORDER[idx]].name, sizeof m->name);
+        return SQ_KITS[SQ_KIT_ORDER[idx]].ds ? 2u : 1u;
+    }
     cf_snd_at(part, idx, &e, &pos);
     cf_snd_meta(e, pos, m);
     return m->engine == ENGI_FM6 ? 0u : m->engine == ENGI_VA ? 1u : 2u;
@@ -538,7 +550,7 @@ static void smk_draw_sound(int y)
     int nw = fb_text_w(&CF_FONT_UI, "000", 2), nx = 14 + nw + 6, w, sc;
     cf_snd_t m;
     char b[4];
-    if (!cf_snd_count(part))
+    if (!smk_list_n(part))
         return;
     idx = smk_list_at(part);
     k = smk_kind_at(part, idx, &m);
@@ -551,7 +563,7 @@ static void smk_draw_sound(int y)
     fb_rect(6, y, 4, 42, SMK_DC(SMK_KIND_DC[k]));
     fb_text(&CF_FONT_UI, 14 + nw - fb_text_w(&CF_FONT_UI, b, 2), y + 7, b, SMK_DC(SMK_KIND_DC[k]), 2);
     fb_text(&CF_FONT_UI, nx, y + (sc == 2 ? 7 : 14), m.name, FL_INK, sc);
-    if (nx + w + 4 <= 228 - fb_text_w(&CF_FONT_UI, SMK_KIND[k], 1))
+    if (part < SMK_L_KIT && nx + w + 4 <= 228 - fb_text_w(&CF_FONT_UI, SMK_KIND[k], 1))
         fb_text_r(&CF_FONT_UI, 228, y + 2, SMK_KIND[k], SMK_DC(SMK_KIND_DC[k]), 1);
 }
 static void smk_draw_pop(int y)                  /* the control moved last: 44 px high */
@@ -568,19 +580,24 @@ static void smk_draw_pop(int y)                  /* the control moved last: 44 p
         fb_rect(120, y + 9, 106 * smk_pop.bar / 255, 3, C_ACC(1));
     }
 }
-/* a sound chosen, on the whole screen under the top bar (nobody looks at the keys then): its name large, six before it and
+/* top 17, a sound chosen on the main screen: on the whole screen under the top bar (nobody looks at the keys then): its name large, six before it and
  * six after it small, fainter the farther they are. The stripe at the
  * left and the faint band: the kind of sound. Every other band is a little lighter, and it goes with its row: so the eye can
  * follow the movement */
-static void smk_draw_list(void)
+static void smk_draw_list(int top)               /* top 143: over the foot of a page, one row and a half on each side */
 {
-    uint32_t part = smk_pop.list - 1u, n = cf_snd_count(part);
-    int f = (int)(smk_lst.pos & 255), i, half;
-    smk_draw_sound(108);
+    uint32_t part = smk_pop.list - 1u, n;
+    int f, i, half, yw = (top + 199) / 2;        /* (the window's top) */
+    smk_accent_now();
+    smk_list_move(part);
+    n = smk_list_n(part);
+    f = (int)(smk_lst.pos & 255);
+    fb_rect(0, top - 1, FB_W, 241 - top, FL_BG);
+    smk_draw_sound(yw);
     for (half = 0; half < 2 && n; half++) {      /* above the window, under it */
-        fb_clip(0, half ? 151 : 17, FB_W, half ? 240 : 107);
+        fb_clip(0, half ? yw + 43 : top, FB_W, half ? 240 : yw - 1);
         for (i = half ? 0 : -7; i <= (half ? 8 : 0); i++) {
-            int d = i * 256 - f, y = (half ? 136 : 107) + (d * 15 - (d < 0 ? 255 : 0)) / 256;   /* (d: rows from the middle) */
+            int d = i * 256 - f, y = (half ? yw + 28 : yw - 1) + (d * 15 - (d < 0 ? 255 : 0)) / 256;   /* (d: rows from the middle) */
             uint32_t idx = (uint32_t)((int)(smk_lst.pos >> 8) + i + (int)n * 8) % n, k;
             cf_snd_t m;
             char b[4];
@@ -596,19 +613,7 @@ static void smk_draw_list(void)
     }
     fb_unclip();
 }
-static const char *smk_list_title(void) { return smk_pop.list == 1u ? "CHORD SOUNDS" : smk_pop.list == 2u ? "BASS SOUNDS" : "LAYER SOUNDS"; }
-/* the same in the sequencer (K6 on a row). 1: drawn, in place of its page */
-static int smk_draw_seqlist(void)
-{
-    if (cu.scr != SCR_SQ || squ.pat >= SQ_NPAT || !smk_list_on())
-        return 0;
-    fb_fill(FL_BG);
-    draw_topbar(smk_list_title(), 0);
-    smk_list_move(smk_pop.list - 1u);
-    smk_draw_list();
-    cf_present();
-    return 1;
-}
+static const char *smk_list_title(void) { return smk_pop.list == 1u ? "CHORD SOUNDS" : smk_pop.list == 2u ? "BASS SOUNDS" : "DRUM KITS"; }
 /* what the knobs or the faders do (cf_smk.c smk_sheet), as they lie on the panel */
 static void smk_draw_sheet(void)
 {
@@ -822,9 +827,7 @@ static void smk_draw_home(void)
     }
     smk_w_feed();
     if (list_on) {
-        smk_accent_now();
-        smk_list_move(smk_pop.list - 1u);
-        smk_draw_list();
+        smk_draw_list(17);
         return;
     }
     smk_field(smk_sheet.kind || !cu_name[0] || cu_name_single ? SMF_NONE : cu_ch.field);

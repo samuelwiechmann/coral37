@@ -104,6 +104,38 @@ static void track_dist(track_t *t, int32_t *b, uint32_t n)
     }
 }
 
+#if BOARD_SMK37
+/* a pattern's row darker by hand (cf_smk.c smk_rows_poll writes row_lp_v, 0..31: 0 off; from about 7 kHz down to 280 Hz):
+ * two poles on the part, its side with it. The reverb of the rows: their sends (P_REV), row_rev the largest, Q15 */
+static volatile uint8_t row_lp_v[NPART + CF_NTAIL];
+static volatile int32_t row_rev;
+static struct { int32_t k, s[2][2]; } row_lp[NPART + CF_NTAIL];
+static void row_lp_run(uint32_t p, int32_t *b, int32_t *sd, uint32_t n)
+{
+    int32_t v = row_lp_v[p], want = v ? (26000 >> v / 7) * (14 - v % 7) / 14 : 32767, k = row_lp[p].k, d;
+    uint32_t c, i;
+    if (!k)
+        k = 32767;
+    d = want - k;
+    row_lp[p].k = k += d / 8 ? d / 8 : d;
+    for (c = 0; c < 2u; c++) {
+        int32_t *x = c ? sd : b, y0 = row_lp[p].s[c][0], y1 = row_lp[p].s[c][1];
+        if (!x) {
+            y0 = y1 = 0;
+        } else if (k >= 32767) {
+            y0 = y1 = x[n - 1u];
+        } else {
+            for (i = 0; i < n; i++) {
+                y0 += (int32_t)((int64_t)(x[i] - y0) * k >> 15);
+                y1 += (int32_t)((int64_t)(y0 - y1) * k >> 15);
+                x[i] = y1;
+            }
+        }
+        row_lp[p].s[c][0] = y0;
+        row_lp[p].s[c][1] = y1;
+    }
+}
+#endif
 /* master: peak limiter in front of the soft clipper. Fast attack (~0.1 ms),
  * ~150 ms release, threshold where tanh is still nearly linear, so chords
  * get quieter instead of crushed. */
@@ -1104,6 +1136,9 @@ static void mix_part_out(track_t *t, int32_t *b, int32_t *side, uint8_t side_on,
         /* a stereo side (voice.c part_side: VA's SPREAD / USPREAD): DIST works on the mid, the SLICER plays the part
          * mono, the FX layer's mute fades both; the sends take the mid */
         sd = side_on && !t->p[P_SLCR] && !slicer_busy(t) ? side : 0;
+#if BOARD_SMK37
+        row_lp_run((uint32_t)(t - trk), b, sd, n);
+#endif
         track_dist(t, b, n);
         slicer_track(t, b, n);                          /* slicer.c: before the level, pan and sends */
 #if FELUCCA_PERFORM

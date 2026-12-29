@@ -37,14 +37,14 @@ class Paper {
     const S = this.mode === "SEQUENCER", counting = this.rec && this.t < this.t0;
     if (f === "web_smk_button" && v) { if (a === 12) { this.mode = "home"; this.play = 0; } if (a === 15) this.mode = S ? "RHYTHM MACHINE" : "SEQUENCER"; if (a === 16) this.play ^= 1; if (a === 17 && S) { this.rec ^= 1; if (this.rec) { this.t0 = this.t + 1500; this.play = 1; this.evs[this.p][3] += 4; this.full[this.p] = 1; } } }
     if (f === "desk_key" && v && this.rec && !counting) this.evs[this.p][this.trk]++;
-    if (f === "desk_knob" && S) { if (a === 3) this.trk = Math.max(0, Math.min(3, this.trk + b1(v))); if (a === 5) this.snd += v; if (a === 2) this.p = Math.max(0, Math.min(8, this.p + b1(v))); }
+    if (f === "desk_knob" && S) { if (a === 1) this.trk = Math.max(0, Math.min(3, this.trk + b1(v))); if (a === 3 || a === 5) this.snd += v; if (a === 2) this.p = Math.max(0, Math.min(8, this.p + b1(v))); }
     if (f === "desk_fader" && !a) this.f = v;
     if (f === "desk_pad") { if (!v) return this.down.delete(a); if (S && !this.rec && a % 8 < 4) { const i = a > 7 ? a - 4 : a, h = [...this.down][0]; if (h !== undefined) { const s = h > 7 ? h - 4 : h; if (!this.full[i]) { this.full[i] = 1; this.evs[i] = [...this.evs[s]]; this.p = i; } } else if (this.p === 8) this.song.push(i); else this.p = i; } this.down.add(a); }
   }
   state() {
     const S = this.mode === "SEQUENCER", song = this.p === 8, q = S && !this.rec, ch = ["DIM", "MIN", "MAJ", "SUS", "6", "m7", "M7", "9"], leds = Array(18).fill(0); leds[16] = this.play; leds[17] = this.rec; leds[15] = S ? 1 : 0;
     return { mode: this.mode, sound: "PAPER", leds, faders: [["Filter", "", this.f], ["", ""], ["", ""], ["", ""]], pads: Array.from({ length: 16 }, (_, i) => [i % 8 > 3 ? (i === 4 ? "KICK" : "x") : q ? "ABCDEFGH"[i > 7 ? i - 4 : i] : ch[i > 7 ? i - 4 : i], ""]),
-      knobs: [["Volume", "50%"], ["Row", ""], ["Pattern", song ? "Song" : "ABCDEFGH"[this.p]], ["Row", ["Chords", "Bass", "Layer", "Drums"][this.trk]], ["VOLUME", ""], ["SOUND", "S" + this.snd], ["KEY", "-"], ["MUTE", ""]],
+      knobs: [["Volume", "50%"], ["Row", ["Chords", "Bass", "Layer", "Drums"][this.trk]], ["Pattern", song ? "Song" : "ABCDEFGH"[this.p]], ["Sound", "S" + this.snd], ["VOLUME", ""], ["SOUND", "S" + this.snd], ["KEY", "-"], ["MUTE", ""]],
       seq: { pat: this.p, full: [...this.full], rec: this.rec, count: this.rec && this.t < this.t0 ? 1 : 0, play: song || !this.full[this.p] ? 0 : this.play, bars: 1, trk: this.trk, ev: [...(this.evs[this.p] ?? [0, 0, 0, 0])], song: [...this.song], songplay: song ? this.play : 0 }, round: { n: 0, d: 0 }, tour: 0 };
   }
 }

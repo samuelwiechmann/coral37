@@ -551,6 +551,10 @@ static void cf_tail_take(uint32_t part)
     d->mono_note = 0;
     d->xp_n = 0;
     memcpy(fx_sg[NTRK], fx_sg[part], sizeof fx_sg[0]);
+#if BOARD_SMK37
+    row_lp_v[NTRK] = row_lp_v[part];
+    row_lp[NTRK] = row_lp[part];
+#endif
     midi_bend_q8[NTRK] = midi_bend_q8[part];
     midi_bend_target[NTRK] = midi_bend_target[part];
 #if CF_VLOAD

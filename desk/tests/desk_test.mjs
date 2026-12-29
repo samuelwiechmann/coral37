@@ -65,7 +65,7 @@ cases.push(async function late() {
   /* the same in the sequencer: a take played late, against one played in time */
   const take = async (D, comp) => { const e = await engine(), x = e.x, btn = (b) => { x.web_smk_button(b, 1); e.ms(60); x.web_smk_button(b, 0); e.ms(200); }; e.ms(6500); x.desk_late_ms(comp ? D : 0); btn(15); btn(17); for (let i = 0; i < 100 && !e.state().seq.rec; i++) e.ms(20); while (e.state().seq.count) e.ms(5);
     e.ms(1200 + D); x.desk_key(16, 100); x.desk_pad(4, 100); e.ms(120); x.desk_key(16, 0); x.desk_pad(4, 0); e.ms(2600 - D); btn(17); e.ms(300); if (e.state().leds[16]) btn(16); const see = () => { btn(13); btn(7); const p = e.state().rgb.join(); btn(7); btn(13); return p; };   /* (NOTE REPEAT: all 16 steps of Drums) */
-    const row = [see()]; for (let i = 0; i < 4; i++) { x.desk_knob(3, 1); e.ms(150); row.push(see()); } return row.join("|"); };
+    const row = [see()]; for (let i = 0; i < 4; i++) { x.desk_knob(1, 1); e.ms(150); row.push(see()); } return row.join("|"); };
   const [t0, t1, t2] = await Promise.all([take(0, false), take(294, true), take(294, false)]); ok(t0 === t1 && t0 !== t2, "the sequencer: a take played 294 ms late is the same as one in time; without the correction it is not");
 });
 cases.push(async function labels() {
@@ -75,7 +75,7 @@ cases.push(async function labels() {
   for (let i = 0; i < 4; i++) { const a = st().faders[i]; if (!a[0]) continue; for (const v of [30, 90]) { x.desk_fader(i, v); e.ms(120); const b = st().faders[i]; ok(b[0] === a[0] && Math.abs(parseInt(b[1]) - v * 100 / 127) < 2.5, `fader ${i + 1} "${a[0]}"`, b[1] + " for " + v); } } ok.quiet = false;
   btn(1); ok(st().faders.map((f) => f[0]).join() === "Chords volume,Bass volume,Drums volume,", "FADER BANK: the volumes");
   let ok54 = false; for (let i = 0; i < 60 && !ok54; i++) { x.desk_knob(3, st().sound === "GRAND PIANO" ? 1 : 1); e.ms(60); ok54 = st().sound === "CAT"; } ok(ok54 && st().pads[13][0] === "MEW" && st().pads[4][0] === "KICK", "the cat: four of the pads show its calls, four are drums", st().pads.map((p) => p[0]).join(" "));
-  btn(15); const s0 = st().knobs; x.desk_knob(3, 1); e.ms(60); x.desk_knob(2, 1); e.ms(60); const s1 = st().knobs; ok(s0[1][0] === "Row" && s0[3][1] === "Chords" && s0[2][1] === "A" && s1[1][1] === "Bass" && s1[3][1] === "Bass" && s1[2][1] === "B", "the sequencer: K3 the pattern, K2 and K4 the row", s1.slice(1, 4).join(" "));
+  btn(15); const s0 = st().knobs; x.desk_knob(1, 1); e.ms(60); x.desk_knob(2, 1); e.ms(60); const s1 = st().knobs; x.desk_knob(3, 1); e.ms(60); const s2 = st().knobs; ok(s0[1][0] === "Row" && s0[3][0] === "Sound" && s0[2][1] === "A" && s1[1][1] === "Bass" && s1[3][0] === "Sound" && s1[2][1] === "B" && s2[1][1] === "Bass" && s2[3][1] !== s1[3][1], "the sequencer: K2 the row, K3 the pattern, K4 the sound", s1.slice(1, 4).join(" "));
 });
 cases.push(async function keeps() {
   const e = await engine(); e.ms(2500); e.x.desk_knob(3, -4); e.ms(5000); const s = e.state().sound, f = await engine(undefined, e.flash()); f.ms(2500); ok(s !== "GRAND PIANO" && f.state().sound === s, "opened again: the sound that was left", s);

@@ -239,8 +239,12 @@ static void dk_knob(uint32_t kn)                 /* 2..8, as cf_smk.c smk_knob t
             char p[2] = {(char)('A' + squ.pat % (int)SQ_NPAT), 0};
             if (kn == 3u)
                 dk_ctl("Pattern", song ? "Song" : p, -1);
-            else
+            else if (song || kn == 2u)
                 dk_ctl(song ? "Place" : "Row", song ? "" : ROW[squ.trk & 3], -1);
+            else if (squ.trk == SQ_DRUMS)
+                dk_ctl("Kit", sq_empty(sq_cur()) ? "-" : sq_kit_name(sq_cur()), -1);
+            else
+                dk_ctl("Sound", sq_snd_name(squ.pat, squ.trk == SQ_LAYER ? CF_PART_LAYER : squ.trk == SQ_BASS ? CF_PART_BASS : CF_PART_CHORD), -1);
         } else if (kn == 2u) {
             if (squ.nofr)
                 dk_ctl("Step", "-", -1);
@@ -327,6 +331,15 @@ static void dk_fader(uint32_t i)
         const char *nm = smk_vol(e - 0xF0u, &v);
         v = v * 100u / 127u;
         dk_num(nm, (int)v, "%", (int)(v * 255u / 100u));
+        return;
+    }
+    if (cu_in_seq() && squ.pat < SQ_NPAT && smk_row_fx(e) < SQX_N) {
+        char t[20];
+        str_cpy(t, SQ_TRK_NAME[squ.trk & 3], sizeof t);
+        str_cpy(t + str_len(t), " ", 2);
+        str_cpy(t + str_len(t), CFX_SHORT[e], 5);
+        v = sq_fx[squ.pat][squ.trk][smk_row_fx(e)] * 100u / 31u;
+        dk_num(t, (int)v, "%", (int)(v * 255u / 100u));
         return;
     }
     v = e == CFX_FILTER ? smk_lpf_pc(&cs.fx) : (uint32_t)cs.fx.v[e][e == CFX_DIST ? 0 : 2];

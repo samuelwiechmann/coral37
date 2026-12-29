@@ -1,4 +1,4 @@
-# So spielst du Coral37 0.16.2
+# So spielst du Coral37 0.17.0
 
 Schalte das Keyboard ein und spiele los. Beim ersten Start hörst du den Flügel. Danach startet das Keyboard so, wie du es verlassen hast.
 
@@ -57,6 +57,7 @@ Das Keyboard speichert von selbst, etwa eine Sekunde nach deiner letzten Änderu
 - **Das startet nicht von selbst:** ein Rhythmus oder ein Loop. Deine aufgenommenen Muster bleiben gespeichert.
 - **Das hat eine Grenze:** die Lautstärke. Das Keyboard startet nie lauter als 12 %.
 - **PATCH** setzt den Klang auf den Startklang und die Spieleinstellungen auf die Grundeinstellungen zurück. Es behält deine aufgenommenen Muster, deine gespeicherten Klänge und die allgemeinen GLOBE-Einstellungen, zum Beispiel die Farben, die Aufgabe des Modulationsrads und den Druck der Pads.
+- **GLOBE** öffnet sich auf der Seite, auf der du es verlassen hast, auch nach PATCH und nach dem Ausschalten.
 - Wenn du das Keyboard ausschaltest, während ein Gastklang eingeschaltet ist, startet es wieder mit dem Klang, den du vor dem Gastklang hattest.
 
 **Achtung:** PATCH fragt nicht nach. Wenn du einen Klang geändert hast und ihn behalten willst, halte PARA eine Sekunde lang gedrückt und speichere ihn.
@@ -224,7 +225,7 @@ Manche Klänge lassen sich gut anschlagen. Bei diesen Klängen spielen die sechz
 
 ## Klänge
 
-Die beiden Pfeiltasten und K4 gehen alle Klänge einzeln durch. Oben auf dem Bildschirm steht **CHORD SOUNDS** (Akkordklänge) oder **BASS SOUNDS** (Bassklänge). Die Nummer ist groß und steht links neben dem Namen, in der Farbe der Klangart. Die Liste nutzt den ganzen Bildschirm: Darüber und darunter siehst du die sechs Klänge davor und die sechs danach, mit ihren Nummern in derselben Farbe. Kurze Zeit nach dem letzten Drehen kommen die Tasten auf dem Bildschirm zurück. Die kleinen Namen rollen mit K4 mit, auch zwischen zwei Rasten. Der große Name steht still in der Mitte und wechselt dort zum nächsten Klang. Beim ersten Start wird Nummer 053 gewählt, das Klavier. PATCH wählt den Startklang, zuerst das Klavier. K3 ändert den Bassklang.
+Die beiden Pfeiltasten und K4 gehen alle Klänge einzeln durch. Oben auf dem Bildschirm steht **CHORD SOUNDS** (Akkordklänge) oder **BASS SOUNDS** (Bassklänge). Die Nummer ist groß und steht links neben dem Namen, in der Farbe der Klangart. Die Liste nutzt den ganzen Bildschirm: Darüber und darunter siehst du die sechs Klänge davor und die sechs danach, mit ihren Nummern in derselben Farbe. Kurze Zeit nach dem letzten Drehen kommen die Tasten auf dem Bildschirm zurück. Die kleinen Namen rollen mit K4 mit, auch zwischen zwei Rasten. Der große Name steht still in der Mitte und wechselt dort zum nächsten Klang. Im Sequenzer, auf der Rhythmus-Seite und im Klangeditor öffnet sich unten auf dem Bildschirm eine kurze Liste derselben Art. Sie bleibt nach dem letzten Drehen etwa eine Sekunde lang stehen. Beim ersten Start wird Nummer 053 gewählt, das Klavier. PATCH wählt den Startklang, zuerst das Klavier. K3 ändert den Bassklang.
 
 Die schwache Farbe hinter dem Namen zeigt, wie ein Klang entsteht. Der Streifen links zeigt sie für die anderen Klänge:
 
@@ -577,6 +578,24 @@ Du kannst wählen, wie leicht ein Anschlag für eine laute Trommel reicht. Das g
 - Wenn mehr als vier Effekte eingeschaltet sind, drücke FADER BANK für den fünften und den sechsten. Drücke es noch einmal für die Lautstärken.
 - Halte FX eine Sekunde lang gedrückt, um alle Effekte aus- oder einzuschalten.
 
+**Jede Zeile eines Musters hat eigene Effekte**
+
+Im Sequenzer ändern die Fader für Filter, Verzerrung und Hall nur die markierte Zeile. So kannst du die Akkorde dunkler machen, während das Schlagzeug klar bleibt.
+
+1. Drücke SEQ. Der Sequenzer öffnet sich.
+2. Drehe K2, bis die Zeile markiert ist, zum Beispiel Chords (Akkorde).
+3. Schiebe den Fader des Filters hoch. Der Bildschirm zeigt **Chords Filter**.
+4. Prüfe, dass neben dem Namen der Zeile drei kleine Balken erscheinen. Sie zeigen Filter, Verzerrung und Hall dieser Zeile.
+5. Ziehe den Fader ganz nach unten, um den Effekt dieser Zeile auszuschalten.
+
+- Jedes Muster behält die Effekte seiner Zeilen, auch nach dem Ausschalten. Wenn du ein Muster kopierst, bekommt die Kopie sie auch.
+- Auf dem Hauptbildschirm und auf der Seite **Song** ändern dieselben Fader wie bisher alles zusammen. Die Effekte der Zeilen kommen dazu.
+- Die anderen Effekte, zum Beispiel der Phaser, ändern immer alles zusammen.
+
+**Hinweis:** Deine Bewegungen am Fader werden nicht aufgenommen. Das Muster behält die letzte Stellung.
+
+**Hinweis:** Wenn du eine andere Zeile markierst, kennt ein Fader den Wert der neuen Zeile nicht. Der Klang kann springen, sobald du den Fader bewegst.
+
 **Hinweis:** Wenn du einen Effekt ein- oder ausschaltest, können die Fader rechts davon einen anderen Effekt bekommen. Der Bildschirm nennt jeden Fader, wenn du ihn bewegst.
 
 **Hinweis:** Ein Fader übernimmt, sobald du ihn bewegst. Der Klang kann in diesem Moment springen.
@@ -619,14 +638,14 @@ Der Filter nimmt etwas weg, daher macht er den Klang leiser. Die Verzerrung füg
 5. Drücke SEQ REC noch einmal, um mehr hinzuzufügen. Drücke es ein weiteres Mal, um das Hinzufügen zu stoppen.
 6. Drücke SEQ PLAY, um das Muster zu stoppen oder zu starten. Das funktioniert auch auf dem Hauptbildschirm.
 
-<img src="../images/seq-0.12.0.png" alt="Der Sequenzer während der Aufnahme" width="240">
+<img src="../images/seq-0.17.0.png" alt="Der Sequenzer während der Aufnahme" width="240">
 
 - Wenn ein Rhythmus läuft, während du SEQ REC drückst, geht der Rhythmus ebenfalls in das Muster.
 - Die acht Pads links wählen ein anderes Muster, A bis H. K3 und die Pfeiltasten tun dasselbe. Das Keyboard speichert die Muster.
 - Halte SEQ REC eine Sekunde lang gedrückt, um die letzte Änderung rückgängig zu machen.
 - SEQ führt weiter zu den Rhythmen und dann zurück zum Hauptbildschirm.
 
-**Hinweis:** Die Tasten gehen in die markierte Zeile, zum Beispiel Chords (Akkorde) oder Bass. K4 markiert eine Zeile, und K2 tut dasselbe. Die Schlagzeug-Pads gehen immer in die Zeile Drums (Schlagzeug).
+**Hinweis:** Die Tasten gehen in die markierte Zeile, zum Beispiel Chords (Akkorde) oder Bass. K2 markiert eine Zeile, und K4 ändert ihren Klang. Die Schlagzeug-Pads gehen immer in die Zeile Drums (Schlagzeug).
 
 **Hinweis:** Wenn das Muster läuft, während du ein anderes wählst, startet das neue Muster beim nächsten Takt.
 
@@ -639,9 +658,12 @@ Das Muster merkt sich in drei Stufen, wie fest du jede Trommel und jeden Ton spi
 **Jeder Zeile ihren eigenen Klang geben**
 
 1. Drücke SEQ. Der Sequenzer öffnet sich.
-2. Drehe K4, bis die Zeile markiert ist, zum Beispiel Layer (Zusatzspur).
-3. Drehe K6. Die Klangliste öffnet sich, und du hörst den neuen Klang sofort, auch während das Muster läuft.
-4. Drehe einen anderen Regler oder drücke ein Pad, um die Liste zu schließen. Sie schließt sich nach kurzer Zeit auch von selbst.
+2. Drehe K2, bis die Zeile markiert ist, zum Beispiel Layer (Zusatzspur).
+3. Drehe K4. Unten auf dem Bildschirm öffnet sich eine kurze Klangliste, und du hörst den neuen Klang sofort, auch während das Muster läuft. Die Liste schließt sich nach etwa einer Sekunde von selbst.
+
+<img src="../images/list-0.17.0.png" alt="Der Sequenzer mit der kurzen Klangliste am unteren Rand" width="240">
+
+K6 tut dasselbe wie K4. In der Zeile Drums (Schlagzeug) wählen beide das Schlagzeug-Set.
 
 **Hinweis:** Jedes Muster behält die Klänge seiner Zeilen, auch nach dem Ausschalten. Solange ein Muster läuft, nutzt der Hauptbildschirm ebenfalls die Klänge dieses Musters.
 
@@ -649,14 +671,14 @@ Das Muster merkt sich in drei Stufen, wie fest du jede Trommel und jeden Ton spi
 
 Die Zeilen Chords und Layer haben in jedem Muster jeweils ein eigenes Arpeggio.
 
-1. Markiere die Zeile mit K4.
+1. Markiere die Zeile mit K2.
 2. Drücke ARP. Das Arpeggio dieser Zeile ist ein, und in der Zeile erscheint eine kleine Treppe.
 3. Halte ARP gedrückt, bis K5 bis K8 das Arpeggio zeigen. Das dauert etwa eine halbe Sekunde.
 4. Drehe K5 für die Richtung, K6 für die Geschwindigkeit, K7 für die Oktaven und K8 für die Tonlänge.
 5. Drücke ARP. Die Regler bekommen ihre gewohnten Aufgaben zurück, und das Arpeggio bleibt ein.
 6. Drücke ARP noch einmal, um das Arpeggio auszuschalten.
 
-<img src="../images/seq-arp-0.12.0.png" alt="Der Sequenzer mit den Einstellungen des Arpeggios auf K5 bis K8" width="240">
+<img src="../images/seq-arp-0.17.0.png" alt="Der Sequenzer mit den Einstellungen des Arpeggios auf K5 bis K8" width="240">
 
 **Hinweis:** Du kannst das Arpeggio vor, während oder nach der Aufnahme einschalten. Das Muster behält die Töne so, wie du sie gespielt hast.
 
@@ -713,7 +735,7 @@ Jeder Akkord ist eine Blume in der Farbe seines Akkord-Pads, und sein Name steht
 
 **Einzelne Töne in einer Zeile ändern**
 
-1. Markiere die Zeile Chords, Bass oder Layer mit K4 und drücke PARA. Ein Rahmen zeigt den Schritt.
+1. Markiere die Zeile Chords, Bass oder Layer mit K2 und drücke PARA. Ein Rahmen zeigt den Schritt.
 2. Drehe K2, um den Rahmen auf einen anderen Schritt zu setzen.
 3. Drehe K3, um den Rahmen auf eine andere Linie zu setzen.
 4. Spiele einen Ton oder einen Akkord. Er kommt in den Rahmen.
@@ -728,7 +750,7 @@ K6 stellt die Zahl der Schritte im Takt ein, K7 die Zahl der Takte, und K8 wähl
 **Ein anderes Schlagzeug-Set**
 
 - **Schlagzeug-Pads auf dem Hauptbildschirm:** Drücke KNOB BANK und drehe K8. Drücke KNOB BANK noch einmal.
-- **Ein Muster im Sequenzer:** Markiere die Zeile **Drums** mit K4 und drehe K6. Ein zuvor aufgenommenes Muster behält sein Set, bis du es änderst.
+- **Ein Muster im Sequenzer:** Markiere die Zeile **Drums** mit K2 und drehe K4. Ein zuvor aufgenommenes Muster behält sein Set, bis du es änderst.
 - **Die Runde:** Drehe K3.
 
 **Hinweis:** Das erste Set ist X Club. Die Rhythmen HipHop und Lo-fi starten mit X Lo-Fi.
@@ -736,7 +758,7 @@ K6 stellt die Zahl der Schritte im Takt ein, K7 die Zahl der Takte, und K8 wähl
 **Schlagzeug Schritt für Schritt**
 
 1. Drücke SEQ. Der Sequenzer öffnet sich.
-2. Drehe K4 nach rechts, bis **Drums** markiert ist.
+2. Drehe K2 nach rechts, bis **Drums** markiert ist.
 3. Drücke PARA. Die Seite zeigt alle acht Trommeln. Jede Trommel hat ihre eigene Linie und ihre eigene Farbe.
 4. Drücke die Schlagzeug-Pads rechts. Du hörst die Trommeln jederzeit. Die zuletzt gespielte Trommel ist die gewählte Trommel.
 5. Drücke die Pads links. Sie sind acht Schritte der gewählten Trommel. Die obere Reihe ist 1 bis 4, und die untere Reihe ist 5 bis 8.

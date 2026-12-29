@@ -34,19 +34,23 @@ btn(B.SEQ);
 // --- 1. SCR_SQ stays as before ---
 let s = e.state();
 ok(s.knobs[2][0] === "Pattern" && s.knobs[2][1] === "A", "SCR_SQ K3 names Pattern A");
-ok(s.knobs[3][0] === "Row" && s.knobs[3][1] === "Chords", "SCR_SQ K4 names Row Chords");
+ok(s.knobs[1][0] === "Row" && s.knobs[1][1] === "Chords" && s.knobs[3][0] === "Sound", "SCR_SQ K2 names Row Chords, K4 its sound");
 ok(s.pads[0][0] === "A" && s.pads[0][1] === "pattern" && s.pads[8][0] === "E", "SCR_SQ left pads are patterns");
 knob(2, 1);
 s = e.state();
 ok(s.seq.pat === 1 && s.knobs[2][1] === "B", "SCR_SQ K3 switches pattern");
+const snd = s.knobs[3][1];
 knob(3, 1);
 s = e.state();
-ok(s.seq.trk === 1 && s.knobs[3][1] === "Bass", "SCR_SQ K4 switches row");
+ok(s.seq.trk === 0 && s.knobs[3][1] !== snd, "SCR_SQ K4 changes the sound, not the row");
+knob(1, 1);
+s = e.state();
+ok(s.seq.trk === 1 && s.knobs[1][1] === "Bass", "SCR_SQ K2 switches row");
 pad(2);
 s = e.state();
 ok(s.seq.pat === 2 && s.knobs[2][1] === "C", "SCR_SQ left pad selects pattern C");
 pad(0);
-knob(3, -1);
+knob(1, -1);
 
 // --- 2. SCR_SQED Chords/Bass/Layer knobs and arrows ---
 btn(B.PARA);
